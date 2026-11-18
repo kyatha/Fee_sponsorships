@@ -49,12 +49,13 @@ h2 { font-family: var(--display); font-weight: 600; color: var(--accent); font-s
 .stats b { display: block; font-family: var(--display); font-weight: 600; font-size: clamp(36px, 5vw, 48px); line-height: 1; margin-bottom: 6px; color: var(--ink); font-variant-numeric: tabular-nums }
 @media (max-width: 760px) { .stats .s-promised { grid-column: 1 / -1 } }
 .stats > div { border-top: 4px solid var(--line) }
-.stats .s-need { --c: var(--navy) } .stats .s-left { --c: var(--purple) } .stats .s-pool { --c: var(--pledged) } .stats .s-paid { --c: var(--paid) } .stats .s-promised { --c: var(--teal) }
+.stats .s-need { --c: var(--navy) } .stats .s-left { --c: var(--purple) } .stats .s-pool { --c: var(--pledged) } .stats .s-paid { --c: var(--paid) } .stats .s-promised { --c: var(--teal) } .stats .s-fund { --c: var(--accent) }
 .stats > div[class] { border-top-color: var(--c) }
 .stats > div[class] b { color: var(--c) }
 .billing { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px 2px; margin: 0 0 12px } .billing legend { font-size: 14px; color: var(--muted); padding: 0 4px }
 .method.umass { width: 100%; text-align: left; flex-direction: column; align-items: flex-start; gap: 4px; border-color: var(--accent, #2a4a9a); margin-bottom: 4px }
 .btn-link { display: block; text-align: center; padding: 10px 14px; border-radius: 4px; background: var(--accent, #2a4a9a); color: var(--surface); font-weight: 600; text-decoration: none; margin: 12px 0 }
+.hint.rec { font-weight: 600; color: var(--ink) }
 .disclaimer { border: 1px solid var(--line); border-left: 4px solid var(--pledged); background: var(--pledged-soft); border-radius: 6px; padding: 12px 14px }
 .disclaimer label { display: flex; gap: 8px; align-items: center; font-weight: 600 }
 .disclaimer input { width: auto }
@@ -186,7 +187,7 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
 
   <main id="view-board">
     <h1 class="fit" id="board-title">Don't let <span class="hl-fee">$90</span> stop a <span class="hl-phd">future student.</span></h1>
-    <p class="lede">Tap an applicant to read their statement. Cover the whole $90 fee, or chip in part and pool with others. Nobody pays until a fee is fully pledged; then everyone has 24 hours to pay their share.</p>
+    <p class="lede">Tap an applicant to read their statement. Cover the whole $90 fee, or chip in part and pool with others. Chip-ins can be paid straight away, or pledged and paid once the fee is fully covered.</p>
     <div class="stats" id="stats"></div>
     <details class="codebox" id="code-box"><summary>Already pledged? Enter your pledge code</summary>
       <form id="code-form" novalidate class="grid2" style="margin-top:12px">
@@ -268,7 +269,23 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
   </main>
 
   <main id="view-sponsor" hidden>
-    <h1>Become a committed sponsor</h1>
+    <h1>Become a sponsor</h1>
+    <p class="lede">Pick a student on the sponsor board, give to the general fund, or commit to a number of students each season. You can do all three.</p>
+    <h2>Donate to the general fund</h2>
+    <p class="lede">Not sure who to choose? Give any amount, and we'll use it to cover applicants who are still waiting for a sponsor, closest deadline first.</p>
+    <form class="box" id="fund-form" novalidate>
+      <div class="field"><span class="lbl">Amount</span>
+        <div class="chips" id="fund-chips" role="group" aria-label="Amount"><button type="button" class="chip" data-fund="10">$10</button><button type="button" class="chip on" data-fund="25">$25</button><button type="button" class="chip" data-fund="50">$50</button><button type="button" class="chip" data-fund="90">$90 <small>one full fee</small></button><button type="button" class="chip" data-fund="180">$180 <small>two fees</small></button>
+          <label class="custom">Other $<input id="d-amt" type="number" min="5" inputmode="numeric" aria-label="Other amount"></label></div></div>
+      <div class="grid2">
+        <div class="field"><label for="d-name">Your name</label><input id="d-name" autocomplete="name"></div>
+        <div class="field"><label for="d-email">Email <span class="hint">(for your receipt, private)</span></label><input id="d-email" type="email" autocomplete="email"></div>
+      </div>
+      <div class="radio-row"><label><input type="radio" name="d-anon" id="d-anon-no" checked> Show my name on the thank-you wall</label><label><input type="radio" name="d-anon" id="d-anon-yes"> Stay anonymous</label></div>
+      <div class="actions"><button type="submit">Donate now</button></div>
+      <p class="err" id="d-err" hidden></p>
+    </form>
+    <h2>Become a committed sponsor</h2>
     <p class="lede">Promise to cover a number of students' fees each application season (September to January). We'll email you when the season opens and again before the December deadlines. Pledges stay first come, first served, and you can hold as many at once as the number you commit to.</p>
     <form class="box" id="commit-form" novalidate>
       <div class="grid2">
@@ -303,23 +320,24 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
   <main id="view-about" hidden>
     <article class="about">
       <p class="eyebrow">About UMass Fee Bridge</p>
-      <h1>By graduate students and friends, for graduate students.</h1>
+      <h1>By graduate students and the community at large, for prospective students.</h1>
       <div class="note">
         <p>We're not rich. We're graduate students, recent graduates and members of the wider community. Many of us were once exactly where you are: an application ready to go, and a fee standing between us and the submit button. We dared to dream, and we know how unfair it feels when something this small gets in the way.</p>
         <p>This is our small gift to you. It won't cover everything, but it can make sure the fee isn't what stops you.</p>
         <p>Good luck with your application. We're cheering for you.</p>
-        <p class="sign">Kyatha and friends</p>
+        <p class="sign">Kyatha, Tammy and community</p>
       </div>
 
       <h2>How it works</h2>
       <ol class="steps">
         <li><b>Apply.</b> Students from anywhere applying to UMass Amherst, undergraduate or graduate, share a short statement and verify their email.</li>
-        <li><b>Sponsors step in.</b> One sponsor covers the whole $90 fee, or several chip in and pool their shares. Nobody pays until a fee is fully pledged.</li>
+        <li><b>Sponsors step in.</b> One sponsor covers the whole $90 fee, or several chip in and pool their shares. Anyone can also give to the general fund, which covers applicants still waiting, closest deadline first. Chip-ins can be paid right away or pledged and paid once the fee is full.</li>
         <li><b>The fee gets paid.</b> Sponsors pay within 24 hours, the fee goes to UMass, and the applicant confirms once their application shows it as paid.</li>
       </ol>
 
       <h2>Where the money goes</h2>
-      <p>Pool shares go into one account run by the organisers, and every dollar goes to UMass Amherst application fees. Nobody takes a cut. We keep a record of every pledge and payment, and any pledge that doesn't complete is released, so nothing is charged.</p>
+      <p>Pool shares go into one account run by the organisers, and every dollar goes to UMass Amherst application fees. Shares paid before a pool fills are collected right away. If that pool doesn't fill before the applicant's deadline, we put the money toward another applicant's fee.</p>
+      <p>When you choose an applicant, that choice is your recommendation. We fund applicants in the order sponsors choose them. Nobody takes a cut. We keep a record of every pledge and payment, and any pledge that doesn't complete is released, so nothing is charged.</p>
 
       <h2>No guarantees, just community</h2>
       <p>UMass Fee Bridge connects applicants with people who want to help. We can't promise that every request will be covered, and we don't pay fees ourselves. Every fee here is covered by a volunteer sponsor's choice. We're not part of UMass Amherst and can't affect admissions decisions. A covered fee only means one less thing standing between you and submitting your application.</p>
@@ -371,6 +389,7 @@ var COUNTRIES = Object.keys(REGIONS).reduce(function (a, r) { return a.concat(RE
 function regionOf(c) { for (var r in REGIONS) if (REGIONS[r].indexOf(c) >= 0) return r; return ""; }
 function prefMatches(pref, country) { return !!pref && (pref === country || pref === "region:" + regionOf(country)); }
 
+var FUND_ID = "FUND";
 var STAGES = { Undergraduate: ["First-year", "Transfer"], Graduate: ["Master's", "PhD", "MS/PhD"] };
 var LEVELS = STAGES.Undergraduate.concat(STAGES.Graduate);
 function stageOf(a) { return a.stage || "Graduate"; }
@@ -424,7 +443,7 @@ function pledgeView(db, p) {
   var a = db.table("Applications").all().filter(function (x) { return x.id === p.appId; })[0];
   var v = { code: p.code, amount: num(p.amount), status: p.status, createdAt: num(p.createdAt), dueAt: num(p.dueAt),
     payMethod: p.payMethod, payRef: p.payRef, anon: yes(p.sponsorAnon), app: a ? pubApp(db, a) : null };
-  if (a && (p.status === "due" || p.status === "paid")) { v.appNo = a.appNo; v.umassId = a.umassId; if (num(p.amount) >= FEE && a.payLink) v.payLink = a.payLink; }
+  if (a && (p.status === "due" || p.status === "paid") && num(p.amount) >= FEE) { v.appNo = a.appNo; v.umassId = a.umassId; if (a.payLink) v.payLink = a.payLink; }
   return v;
 }
 function usedThisCycle(db, email, c) {
@@ -499,9 +518,22 @@ function handle(req, db) {
   }
 
   if (act === "list") {
-    var c = cycleOf(t);
+    var c = cycleOf(t), gifts = P.all().filter(function (p) { return p.appId === FUND_ID && p.status === "paid"; });
     var promised = sum(S.all().filter(function (s) { return matchesCycle(s, c); }), function (s) { return Math.max(0, num(s.students) - usedThisCycle(db, s.email, c)); });
-    return { students: A.all().filter(isLive).map(function (a) { return pubApp(db, a); }), promised: Math.floor(promised), cycle: c, inSeason: inSeason(t), now: t };
+    return { students: A.all().filter(isLive).map(function (a) { return pubApp(db, a); }), promised: Math.floor(promised), cycle: c, inSeason: inSeason(t), now: t,
+      fund: { total: sum(gifts, function (p) { return num(p.amount); }), donors: gifts.sort(function (a, b) { return num(b.paidAt) - num(a.paidAt); }).slice(0, 12).map(function (p) { return { name: yes(p.sponsorAnon) ? "" : p.sponsorName, amount: num(p.amount) }; }) } };
+  }
+  if (act === "donate") {
+    var dAmt = Math.round(num(req.amount));
+    if (!(dAmt >= MIN_SHARE)) fail("The smallest donation is $" + MIN_SHARE + ".");
+    if (dAmt > 5000) fail("For gifts over $5,000, please email us first.");
+    if (String(req.email || "").indexOf("@") < 0) fail("Add your email so we can send your receipt.");
+    if (!req.anon && !String(req.name || "").trim()) fail("Add your name, or choose to stay anonymous.");
+    var g = { code: "DN-" + rnd(4), appId: FUND_ID, createdAt: t, sponsorName: String(req.name || "").trim().slice(0, 120), sponsorEmail: String(req.email).trim(),
+      sponsorAnon: String(!!req.anon), amount: dAmt, status: "paid", dueAt: "", payMethod: String(req.method || "Credit card").slice(0, 40), payRef: "SIM-" + rnd(6), paidAt: t };
+    P.add(g); db.log("FUND", "general fund donation (simulated)", g.code + " " + money(dAmt) + " " + g.payMethod);
+    db.mail(g.sponsorEmail, "Thank you for your gift to the general fund", "Thank you for giving " + money(dAmt) + " to the UMass Fee Bridge general fund. Receipt " + g.payRef + ".\n\nWe use the fund to cover applicants who are still waiting for a sponsor, closest deadline first.\n\n" + db.site);
+    return { fund: true, code: g.code, amount: dAmt, payRef: g.payRef, payMethod: g.payMethod };
   }
 
   if (act === "apply") {
@@ -586,9 +618,8 @@ function handle(req, db) {
   if (act === "pledgeLookup") return pledgeView(db, pledgeByCode());
   if (act === "pay") {
     var q = pledgeByCode();
-    if (q.status === "held") fail("This pool isn't full yet. You'll be able to pay once it reaches " + money(FEE) + ".");
     if (q.status === "released") fail("This pledge was released, so there's nothing to pay.");
-    if (q.status === "due") {
+    if (q.status === "due" || q.status === "held") {
       q.status = "paid"; q.payMethod = String(req.method || "Credit card").slice(0, 40); q.payRef = "SIM-" + rnd(6); q.paidAt = t; P.save(q);
       var qa = app(q.appId); db.log(qa.appNo, "share paid (simulated)", q.code + " " + money(q.amount) + " " + q.payMethod); syncApp(db, qa);
       if (qa.status === "paid") db.mail(qa.email, "Your UMass Amherst application fee is covered", "Good news: sponsors have covered your " + money(FEE) + " application fee. Application " + qa.appNo + ".");
@@ -674,6 +705,7 @@ function seedData(now) {
       statement: "I'm finishing my associate degree at Holyoke Community College while working nights as a nursing assistant. I want to transfer to UMass Amherst to complete a BS in Nursing and become a registered nurse in western Massachusetts, where rural clinics can't find enough staff.\n\nI'm the first in my family to go to college and I support my younger brother. My Common App fee waiver request didn't go through, and right now $90 is a week of groceries.\n\nA sponsor would help me take the next step." }
   ].map(function (o) { return fill(TABLES.Applications, o); });
   var pledges = [
+    { code: "DN-8QW2", appId: "FUND", createdAt: now - 40 * H, sponsorName: "Prof. Daniel Osei", sponsorEmail: "daniel@example.com", sponsorAnon: "false", amount: 100, status: "paid", payMethod: "Credit card", payRef: "SIM-2KD8PL", paidAt: now - 40 * H },
     { code: "PL-H7KQ", appId: "wanjiru1", createdAt: now - 17 * H, sponsorName: "Lena Brandt", sponsorEmail: "lena@example.com", sponsorAnon: "false", amount: 90, status: "due", dueAt: now + 7 * H },
     { code: "PL-R2MX", appId: "kwame001", createdAt: now - 50 * H, sponsorName: "", sponsorEmail: "anon@example.com", sponsorAnon: "true", amount: 90, status: "paid", dueAt: now - 26 * H, payMethod: "Credit card", payRef: "SIM-7F3K2Q", paidAt: now - 49 * H },
     { code: "PL-4MZT", appId: "fatou001", createdAt: now - 30 * H, sponsorName: "Grace Achieng", sponsorEmail: "grace@example.com", sponsorAnon: "false", amount: 50, status: "held" },
@@ -693,7 +725,7 @@ function seedData(now) {
 /* ===== Website ===== */
 var API_URL = (window.FEE_BRIDGE_API || "").trim();
 var REMOTE = !!API_URL;
-var KEY = "feebridge-v7";
+var KEY = "feebridge-v8";
 const $ = id => document.getElementById(id);
 const usd = n => "$" + Number(n).toFixed(0);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -779,14 +811,15 @@ function renderBoard() {
     <div class="s-left"><b>${usd(need.reduce((a, s) => a + s.pool.left, 0))}</b>still needed</div>
     <div class="s-pool"><b>${S.filter(s => s.status === "pooling").length}</b>pools filling</div>
     <div class="s-paid"><b>${S.filter(s => s.status === "paid" || s.status === "confirmed").length}</b>fees covered</div>
+    ${data.fund && data.fund.total ? `<div class="s-fund"><b>${usd(data.fund.total)}</b>in the general fund</div>` : ""}
     ${data.promised ? `<div class="s-promised"><b>${data.promised}</b>more promised by committed sponsors for Fall ${data.cycle}</div>` : ""}`;
 
   const mineList = Object.values(views);
   $("mine").innerHTML = mineList.length ? `<h2 class="h3">Your pledges</h2>` + mineList.map(v => `
     <div class="panel mine-row">
       <p><b>${usd(v.amount)}</b> toward <b>${esc(v.app.name)}</b>'s fee · code <b class="mono">${esc(v.code)}</b></p>
-      ${v.status === "held" ? `<p class="hint">Waiting for the pool to fill: ${usd(v.app.pool.left)} left. If it doesn't fill within <span class="timer">${left(v.app.pool.endsAt)}</span>, your pledge is released and nothing is charged.</p>
-        <div class="actions"><button class="ghost" data-act="release" data-code="${v.code}">Release pledge</button></div>`
+      ${v.status === "held" ? `<p class="hint">Waiting for the pool to fill: ${usd(v.app.pool.left)} left. If it doesn't fill within <span class="timer">${left(v.app.pool.endsAt)}</span>, your pledge is released and nothing is charged. You can also pay your share now.</p>
+        <div class="actions"><button data-act="pay" data-code="${v.code}">Pay now</button><button class="ghost" data-act="release" data-code="${v.code}">Release pledge</button></div>`
       : v.status === "due" ? `<p class="hint">The fee is fully pledged. Pay your share within <span class="timer">${left(v.dueAt)}</span>.</p>
         <div class="actions"><button data-act="pay" data-code="${v.code}">Pay now</button><button class="ghost" data-act="release" data-code="${v.code}">Release pledge</button></div>`
       : `<p class="hint">Paid by ${esc(String(v.payMethod).toLowerCase())}. Receipt <span class="mono">${esc(v.payRef)}</span>.</p>
@@ -808,7 +841,8 @@ function renderBoard() {
   $("cards").innerHTML = list.length ? list.map(card).join("") : `<p class="lede">${S.some(s => s.status !== "confirmed") ? "No applicants match these filters." : "No applications yet. Once someone applies, they'll appear here."}</p>`;
 
   const paid = S.filter(s => s.status === "paid" || s.status === "confirmed").sort((a, b) => b.paidAt - a.paidAt);
-  $("thanks").innerHTML = paid.length ? paid.map(s => `<div><b>${esc(names(s.pool.contributors).replace(/^an/, "An"))}</b> covered ${esc(first(s.name))}'s fee for ${esc(s.program)}</div>`).join("") : `<p class="hint">Paid fees will be listed here.</p>`;
+  const fundRows = (data.fund ? data.fund.donors : []).map(d => `<div><b>${esc(d.name || "An anonymous donor")}</b> gave ${usd(d.amount)} to the general fund</div>`).join("");
+  $("thanks").innerHTML = paid.length || fundRows ? fundRows + paid.map(s => `<div><b>${esc(names(s.pool.contributors).replace(/^an/, "An"))}</b> covered ${esc(first(s.name))}'s fee for ${esc(s.program)}</div>`).join("") : `<p class="hint">Paid fees will be listed here.</p>`;
 }
 
 const partChoices = s => [10, 30, 50].filter(a => a < s.pool.left);
@@ -837,6 +871,7 @@ function card(s) {
         <p class="big-amt">${usd(s.pool.left)} <small>${s.pool.left === FEE ? "the full fee" : "the rest of the fee"}</small></p>
         ${whoForm}
         <p class="hint">Pay now, or pledge and pay within 24 hours. You'll get a pledge code either way.</p>
+        <p class="hint rec">Your choice of applicant is your recommendation. We fund applicants in the order sponsors choose them.</p>
         <div class="actions"><button data-act="confirm" data-pay="1" data-id="${s.id}">Pay now</button><button class="ghost" data-act="confirm" data-id="${s.id}">Confirm pledge</button><button class="ghost" data-act="cancel">Cancel</button></div>
       </div>`;
     else if (canPledge) {
@@ -848,8 +883,9 @@ function card(s) {
             <label class="custom">Other $<input id="p-amt" type="number" min="${MIN_SHARE}" max="${s.pool.left - 1}" inputmode="numeric" aria-label="Other amount"></label></div>
           <span class="hint">${usd(s.pool.left)} left on this fee. Shares from ${usd(MIN_SHARE)}. To cover all of it, use "${fullLabel}".</span></div>
         ${whoForm}
-        <p class="hint">Nobody pays until the fee is fully pledged. Then everyone has 24 hours to pay their share. If the pool doesn't fill within 7 days, pledges are released.</p>
-        <div class="actions"><button data-act="confirm" data-id="${s.id}">Confirm pledge</button><button class="ghost" data-act="cancel">Cancel</button></div>
+        <p class="hint">Pay now and your share is collected straight away into the pool account. Or confirm a pledge and pay later: when the fee is fully pledged, everyone has 24 hours to pay. Unpaid pledges are released if the pool doesn't fill within 7 days.</p>
+        <p class="hint rec">Your choice of applicant is your recommendation. We fund applicants in the order sponsors choose them.</p>
+        <div class="actions"><button data-act="confirm" data-pay="1" data-id="${s.id}">Pay now</button><button class="ghost" data-act="confirm" data-id="${s.id}">Confirm pledge</button><button class="ghost" data-act="cancel">Cancel</button></div>
       </div>`;
     } else if (my) action = `<div class="sponsor-line">You pledged ${usd(my.amount)} (code <span class="mono">${esc(my.code)}</span>). See "Your pledges" above.</div>`;
     else if (s.status === "funding") action = `<div class="sponsor-line">Fully pledged. Waiting for ${s.pool.contributors.filter(c => c.status === "due").length} share(s) to be paid within <span class="timer">${left(s.pool.dueBy)}</span>. If someone doesn't pay, their part opens up again.</div>`;
@@ -890,7 +926,7 @@ $("view-board").addEventListener("click", e => {
     let v; try { v = await call({ action: "pledge", id, amount, name, email, anon }); }
     catch (err) { const p = $("p-err"); p.textContent = err.message; p.hidden = false; return; }
     mine.push({ code: v.code, email }); saveMine(); views[v.code] = v; formFor = null; amountPick = null;
-    if (b.dataset.pay && v.status === "due") { await refresh(); return openCheckout(views[v.code]); }
+    if (b.dataset.pay && (v.status === "due" || v.status === "held")) { await refresh(); return openCheckout(views[v.code]); }
     toast(v.status === "due" ? `Pledged. Your code is ${v.code}. The fee is fully pledged, so please pay within 24 hours.` : `Pledged ${usd(v.amount)}. Your code is ${v.code}. We'll tell you when the pool is full.`);
     await refresh(); window.scrollTo({ top: $("mine").offsetTop - 12, behavior: "smooth" });
   });
@@ -922,11 +958,26 @@ let co = null;
 function openCheckout(v) { if (!v) return; co = { step: "method", v }; $("scrim").hidden = false; drawCheckout(); }
 function closeCheckout() { $("scrim").hidden = true; co = null; refresh(); }
 function drawCheckout() {
-  const m = $("modal"), v = co.v, s = v.app;
+  const m = $("modal"), v = co.v, s = v.app || { name: "the general fund" };
   const head = `<div class="label-row"><h3 id="m-title">${co.step === "done" ? "Payment complete" : "Pay your share"}</h3><button class="ghost" data-m="close" aria-label="Close" style="padding:2px 10px">×</button></div>`;
+  if (v.fund) {
+    if (co.step === "method") return void (m.innerHTML = `${head.replace("Pay your share", "Donate to the general fund")}
+    <dl class="kv"><dt>For</dt><dd>UMass Fee Bridge general fund</dd><dt>Your gift</dt><dd>${usd(v.amount)}</dd></dl>
+    <div class="methods">
+      <button class="method" data-m="card" data-v="Credit card">Credit card <small>Simulated</small></button>
+      <button class="method" data-m="card" data-v="Debit card">Debit card <small>Simulated</small></button>
+      <button class="method" data-m="wallet" data-v="PayPal">PayPal <small>Simulated</small></button>
+      <button class="method" data-m="wallet" data-v="Venmo">Venmo <small>Simulated</small></button>
+    </div>
+    <p class="sim">Simulation. No card details are stored and nothing is charged.</p>`, m.querySelector("button")?.focus());
+    if (co.step === "done") return void (m.innerHTML = `${head}
+    <p style="margin:0">Thank you. Your ${usd(v.amount)} is in the general fund. We use it to cover applicants still waiting for a sponsor, closest deadline first.</p>
+    <dl class="kv"><dt>Receipt</dt><dd>${esc(v.payRef)}</dd><dt>Method</dt><dd>${esc(v.payMethod)}</dd><dt>Amount</dt><dd>${usd(v.amount)}</dd></dl>
+    <div class="actions"><button data-m="close">Done</button></div>`, m.querySelector("button")?.focus());
+  }
   const share = v.amount < FEE ? `<p class="hint" style="margin:0">Your ${usd(v.amount)} goes to the UMass Fee Bridge pool account. When every share is in, the organiser pays the ${usd(FEE)} fee to UMass Amherst.</p>` : "";
   if (co.step === "method") m.innerHTML = `${head}
-    <dl class="kv"><dt>For</dt><dd>${esc(s.name)} · ${esc(v.appNo)}</dd><dt>Program</dt><dd>${esc(s.levelLabel || s.level)}, ${esc(s.program)}</dd><dt>Your share</dt><dd>${usd(v.amount)} of ${usd(FEE)}</dd></dl>${share}
+    <dl class="kv"><dt>For</dt><dd>${esc(s.name)}${v.appNo ? " · " + esc(v.appNo) : ""}</dd><dt>Program</dt><dd>${esc(s.levelLabel || s.level)}, ${esc(s.program)}</dd><dt>Your share</dt><dd>${usd(v.amount)} of ${usd(FEE)}</dd></dl>${share}
     ${v.payLink ? `<button class="method umass" data-m="umass" data-v="UMass payment page">Pay on UMass's own payment page <small>Recommended. ${esc(first(s.name))} added their UMass link, so the money goes straight to their application.</small></button><p class="hint" style="margin:0">Or use the simulated checkout:</p>` : ""}
     <div class="methods">
       <button class="method" data-m="card" data-v="Credit card">Credit card <small>Accepted by UMass</small></button>
@@ -958,7 +1009,7 @@ function drawCheckout() {
   else if (co.step === "processing") m.innerHTML = `${head}<div class="spinner" role="status" aria-label="Processing"></div><p class="hint" style="text-align:center;margin:0">Processing payment…</p>`;
   else m.innerHTML = `${head}
     <p style="margin:0">${v.app.status === "paid" ? `That completes ${esc(first(s.name))}'s fee. Thank you.` : `Your share is in. ${esc(first(s.name))}'s fee is marked paid once every share is in.`}</p>
-    <dl class="kv"><dt>Receipt</dt><dd>${esc(v.payRef)}</dd><dt>Application no.</dt><dd>${esc(v.appNo)}</dd><dt>UMass applicant ID</dt><dd>${esc(v.umassId)}</dd><dt>Method</dt><dd>${esc(v.payMethod)}</dd><dt>Amount</dt><dd>${usd(v.amount)}</dd></dl>
+    <dl class="kv"><dt>Receipt</dt><dd>${esc(v.payRef)}</dd>${v.appNo ? `<dt>Application no.</dt><dd>${esc(v.appNo)}</dd><dt>Applicant ID</dt><dd>${esc(v.umassId)}</dd>` : ""}<dt>Method</dt><dd>${esc(v.payMethod)}</dd><dt>Amount</dt><dd>${usd(v.amount)}</dd></dl>
     <div class="actions"><button data-m="close">Done</button></div>`;
   m.querySelector("button")?.focus();
 }
@@ -970,7 +1021,10 @@ $("modal").addEventListener("click", async e => {
   if (a === "submit") {
     co.step = "processing"; drawCheckout();
     const started = Date.now(), m = mine.find(x => x.code === co.v.code);
-    try { co.v = await call({ action: "pay", code: co.v.code, email: m.email, method: co.method }); views[co.v.code] = co.v; }
+    try {
+      if (co.v.fund) { const g = co.v; co.v = await call({ action: "donate", amount: g.amount, name: g.name, email: g.email, anon: g.anon, method: co.method }); }
+      else { co.v = await call({ action: "pay", code: co.v.code, email: m.email, method: co.method }); views[co.v.code] = co.v; }
+    }
     catch (err) { co.step = "method"; drawCheckout(); return toast(err.message); }
     await new Promise(r => setTimeout(r, Math.max(0, 1200 - (Date.now() - started))));
     co.step = "done";
@@ -1063,6 +1117,23 @@ function renderCommitment(s) {
   cycleOptions($("m-cycles"), s.cycle, s.cycles);
   commitCtx = s;
 }
+/* General fund donation */
+let fundPick = 25;
+$("fund-chips").addEventListener("click", e => {
+  const b = e.target.closest("[data-fund]"); if (!b) return;
+  fundPick = Number(b.dataset.fund); $("d-amt").value = "";
+  document.querySelectorAll("#fund-chips .chip").forEach(c => c.classList.toggle("on", c === b));
+});
+$("d-amt").addEventListener("input", () => document.querySelectorAll("#fund-chips .chip").forEach(c => c.classList.remove("on")));
+$("fund-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const err = $("d-err"), amount = Number($("d-amt").value) || fundPick, name = $("d-name").value.trim(), email = $("d-email").value.trim(), anon = $("d-anon-yes").checked;
+  const bad = !(amount >= MIN_SHARE) ? `The smallest donation is ${usd(MIN_SHARE)}.` : !email.includes("@") ? "Add your email so we can send your receipt." : !anon && !name ? "Add your name, or choose to stay anonymous." : "";
+  if (bad) { err.textContent = bad; err.hidden = false; return; }
+  err.hidden = true;
+  openCheckout({ fund: true, amount: Math.round(amount), name, email, anon });
+});
+
 $("commit-form").addEventListener("submit", e => {
   e.preventDefault();
   const err = $("s-err");

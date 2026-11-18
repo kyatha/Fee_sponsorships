@@ -98,6 +98,7 @@ var COUNTRIES = Object.keys(REGIONS).reduce(function (a, r) { return a.concat(RE
 function regionOf(c) { for (var r in REGIONS) if (REGIONS[r].indexOf(c) >= 0) return r; return ""; }
 function prefMatches(pref, country) { return !!pref && (pref === country || pref === "region:" + regionOf(country)); }
 
+var FUND_ID = "FUND";
 var STAGES = { Undergraduate: ["First-year", "Transfer"], Graduate: ["Master's", "PhD", "MS/PhD"] };
 var LEVELS = STAGES.Undergraduate.concat(STAGES.Graduate);
 function stageOf(a) { return a.stage || "Graduate"; }
@@ -151,7 +152,7 @@ function pledgeView(db, p) {
   var a = db.table("Applications").all().filter(function (x) { return x.id === p.appId; })[0];
   var v = { code: p.code, amount: num(p.amount), status: p.status, createdAt: num(p.createdAt), dueAt: num(p.dueAt),
     payMethod: p.payMethod, payRef: p.payRef, anon: yes(p.sponsorAnon), app: a ? pubApp(db, a) : null };
-  if (a && (p.status === "due" || p.status === "paid")) { v.appNo = a.appNo; v.umassId = a.umassId; if (num(p.amount) >= FEE && a.payLink) v.payLink = a.payLink; }
+  if (a && (p.status === "due" || p.status === "paid") && num(p.amount) >= FEE) { v.appNo = a.appNo; v.umassId = a.umassId; if (a.payLink) v.payLink = a.payLink; }
   return v;
 }
 function usedThisCycle(db, email, c) {
@@ -226,9 +227,22 @@ function handle(req, db) {
   }
 
   if (act === "list") {
-    var c = cycleOf(t);
+    var c = cycleOf(t), gifts = P.all().filter(function (p) { return p.appId === FUND_ID && p.status === "paid"; });
     var promised = sum(S.all().filter(function (s) { return matchesCycle(s, c); }), function (s) { return Math.max(0, num(s.students) - usedThisCycle(db, s.email, c)); });
-    return { students: A.all().filter(isLive).map(function (a) { return pubApp(db, a); }), promised: Math.floor(promised), cycle: c, inSeason: inSeason(t), now: t };
+    return { students: A.all().filter(isLive).map(function (a) { return pubApp(db, a); }), promised: Math.floor(promised), cycle: c, inSeason: inSeason(t), now: t,
+      fund: { total: sum(gifts, function (p) { return num(p.amount); }), donors: gifts.sort(function (a, b) { return num(b.paidAt) - num(a.paidAt); }).slice(0, 12).map(function (p) { return { name: yes(p.sponsorAnon) ? "" : p.sponsorName, amount: num(p.amount) }; }) } };
+  }
+  if (act === "donate") {
+    var dAmt = Math.round(num(req.amount));
+    if (!(dAmt >= MIN_SHARE)) fail("The smallest donation is $" + MIN_SHARE + ".");
+    if (dAmt > 5000) fail("For gifts over $5,000, please email us first.");
+    if (String(req.email || "").indexOf("@") < 0) fail("Add your email so we can send your receipt.");
+    if (!req.anon && !String(req.name || "").trim()) fail("Add your name, or choose to stay anonymous.");
+    var g = { code: "DN-" + rnd(4), appId: FUND_ID, createdAt: t, sponsorName: String(req.name || "").trim().slice(0, 120), sponsorEmail: String(req.email).trim(),
+      sponsorAnon: String(!!req.anon), amount: dAmt, status: "paid", dueAt: "", payMethod: String(req.method || "Credit card").slice(0, 40), payRef: "SIM-" + rnd(6), paidAt: t };
+    P.add(g); db.log("FUND", "general fund donation (simulated)", g.code + " " + money(dAmt) + " " + g.payMethod);
+    db.mail(g.sponsorEmail, "Thank you for your gift to the general fund", "Thank you for giving " + money(dAmt) + " to the UMass Fee Bridge general fund. Receipt " + g.payRef + ".\n\nWe use the fund to cover applicants who are still waiting for a sponsor, closest deadline first.\n\n" + db.site);
+    return { fund: true, code: g.code, amount: dAmt, payRef: g.payRef, payMethod: g.payMethod };
   }
 
   if (act === "apply") {
@@ -313,9 +327,8 @@ function handle(req, db) {
   if (act === "pledgeLookup") return pledgeView(db, pledgeByCode());
   if (act === "pay") {
     var q = pledgeByCode();
-    if (q.status === "held") fail("This pool isn't full yet. You'll be able to pay once it reaches " + money(FEE) + ".");
     if (q.status === "released") fail("This pledge was released, so there's nothing to pay.");
-    if (q.status === "due") {
+    if (q.status === "due" || q.status === "held") {
       q.status = "paid"; q.payMethod = String(req.method || "Credit card").slice(0, 40); q.payRef = "SIM-" + rnd(6); q.paidAt = t; P.save(q);
       var qa = app(q.appId); db.log(qa.appNo, "share paid (simulated)", q.code + " " + money(q.amount) + " " + q.payMethod); syncApp(db, qa);
       if (qa.status === "paid") db.mail(qa.email, "Your UMass Amherst application fee is covered", "Good news: sponsors have covered your " + money(FEE) + " application fee. Application " + qa.appNo + ".");
@@ -401,6 +414,7 @@ function seedData(now) {
       statement: "I'm finishing my associate degree at Holyoke Community College while working nights as a nursing assistant. I want to transfer to UMass Amherst to complete a BS in Nursing and become a registered nurse in western Massachusetts, where rural clinics can't find enough staff.\n\nI'm the first in my family to go to college and I support my younger brother. My Common App fee waiver request didn't go through, and right now $90 is a week of groceries.\n\nA sponsor would help me take the next step." }
   ].map(function (o) { return fill(TABLES.Applications, o); });
   var pledges = [
+    { code: "DN-8QW2", appId: "FUND", createdAt: now - 40 * H, sponsorName: "Prof. Daniel Osei", sponsorEmail: "daniel@example.com", sponsorAnon: "false", amount: 100, status: "paid", payMethod: "Credit card", payRef: "SIM-2KD8PL", paidAt: now - 40 * H },
     { code: "PL-H7KQ", appId: "wanjiru1", createdAt: now - 17 * H, sponsorName: "Lena Brandt", sponsorEmail: "lena@example.com", sponsorAnon: "false", amount: 90, status: "due", dueAt: now + 7 * H },
     { code: "PL-R2MX", appId: "kwame001", createdAt: now - 50 * H, sponsorName: "", sponsorEmail: "anon@example.com", sponsorAnon: "true", amount: 90, status: "paid", dueAt: now - 26 * H, payMethod: "Credit card", payRef: "SIM-7F3K2Q", paidAt: now - 49 * H },
     { code: "PL-4MZT", appId: "fatou001", createdAt: now - 30 * H, sponsorName: "Grace Achieng", sponsorEmail: "grace@example.com", sponsorAnon: "false", amount: 50, status: "held" },
