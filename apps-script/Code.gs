@@ -27,6 +27,8 @@ function setup() {
   lg.setFrozenRows(1);
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "dailyReminders") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("dailyReminders").timeBased().everyDays(1).atHour(9).create();
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "expireTick") ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("expireTick").timeBased().everyMinutes(10).create();
 }
 
 function seedDemo() {
@@ -41,12 +43,35 @@ function dailyReminders() {
   remind(db);
 }
 
+/* Every 10 minutes: release pledges past their 24 hours and pools past 7 days. */
+function expireTick() {
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try { expireHolds(sheetDb()); CacheService.getScriptCache().remove("list"); } finally { lock.releaseLock(); }
+}
+
+/* Lookups don't change anything, so they skip the lock, and the public list is cached for a minute. */
+var READ_ONLY = { list: 1, pledgeLookup: 1, track: 1, commitLookup: 1 };
 function doPost(e) {
+  var req, cache = CacheService.getScriptCache();
+  try { req = JSON.parse(e.postData.contents); } catch (err) { return json({ ok: false, error: "Bad request." }); }
+  delete req._ro;
+  if (READ_ONLY[req.action]) {
+    try {
+      if (req.action === "list") {
+        var hit = cache.get("list");
+        if (hit) { var o = JSON.parse(hit); o.now = Date.now(); return json(o); }
+      }
+      req._ro = true;
+      var out = Object.assign({ ok: true }, handle(req, sheetDb()));
+      if (req.action === "list") { try { cache.put("list", JSON.stringify(out), 60); } catch (ce) {} }
+      return json(out);
+    } catch (err) { return json({ ok: false, error: String(err && err.message || err) }); }
+  }
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
-  try { return json(Object.assign({ ok: true }, handle(JSON.parse(e.postData.contents), sheetDb()))); }
+  try { return json(Object.assign({ ok: true }, handle(req, sheetDb()))); }
   catch (err) { return json({ ok: false, error: String(err && err.message || err) }); }
-  finally { lock.releaseLock(); }
+  finally { cache.remove("list"); lock.releaseLock(); }
 }
 function doGet() { return doPost({ postData: { contents: '{"action":"list"}' } }); }
 function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -147,6 +172,18 @@ function cleanLink(u) {
   if (u.length > 600 || !/^https:\/\/([a-z0-9-]+\.)*umass\.edu(\/|\?|$)/i.test(u)) fail("The payment link must be the one from your UMass application portal (it starts with https:// and is on umass.edu).");
   return u;
 }
+/* Thank-you wall: everyone who has paid, grouped by email. Only names leave here, never emails or who they paid for. */
+function wallOf(pledges) {
+  var by = {}, total = 0;
+  pledges.filter(function (p) { return p.status === "paid"; }).forEach(function (p) {
+    var k = lc(p.sponsorEmail) || p.code, d = by[k] || (by[k] = { name: "", first: num(p.paidAt) });
+    if (!yes(p.sponsorAnon) && String(p.sponsorName || "").trim()) d.name = String(p.sponsorName).trim();
+    d.first = Math.min(d.first || num(p.paidAt), num(p.paidAt)); total += num(p.amount);
+  });
+  var all = Object.keys(by).map(function (k) { return by[k]; });
+  return { names: all.filter(function (d) { return d.name; }).sort(function (a, b) { return a.first - b.first; }).map(function (d) { return d.name; }),
+    anon: all.filter(function (d) { return !d.name; }).length, sponsors: all.length, total: total };
+}
 function isLive(a) { return yes(a.verified); }
 function pledgeView(db, p) {
   var a = db.table("Applications").all().filter(function (x) { return x.id === p.appId; })[0];
@@ -204,7 +241,7 @@ function expireHolds(db) {
 }
 
 function handle(req, db) {
-  expireHolds(db);
+  if (!req._ro) expireHolds(db);   // read-only lookups skip this; a 10-minute trigger keeps holds current
   var A = db.table("Applications"), P = db.table("Pledges"), S = db.table("Sponsors"), t = db.now(), act = req.action;
   function app(id) { var a = A.all().filter(function (x) { return x.id === id; })[0]; if (!a) fail("That applicant is no longer listed."); return a; }
   function appByNo() {
@@ -230,6 +267,7 @@ function handle(req, db) {
     var c = cycleOf(t), gifts = P.all().filter(function (p) { return p.appId === FUND_ID && p.status === "paid"; });
     var promised = sum(S.all().filter(function (s) { return matchesCycle(s, c); }), function (s) { return Math.max(0, num(s.students) - usedThisCycle(db, s.email, c)); });
     return { students: A.all().filter(isLive).map(function (a) { return pubApp(db, a); }), promised: Math.floor(promised), cycle: c, inSeason: inSeason(t), now: t,
+      wall: wallOf(P.all()),
       fund: { total: sum(gifts, function (p) { return num(p.amount); }), donors: gifts.sort(function (a, b) { return num(b.paidAt) - num(a.paidAt); }).slice(0, 12).map(function (p) { return { name: yes(p.sponsorAnon) ? "" : p.sponsorName, amount: num(p.amount) }; }) } };
   }
   if (act === "donate") {
@@ -414,6 +452,12 @@ function seedData(now) {
       statement: "I'm finishing my associate degree at Holyoke Community College while working nights as a nursing assistant. I want to transfer to UMass Amherst to complete a BS in Nursing and become a registered nurse in western Massachusetts, where rural clinics can't find enough staff.\n\nI'm the first in my family to go to college and I support my younger brother. My Common App fee waiver request didn't go through, and right now $90 is a week of groceries.\n\nA sponsor would help me take the next step." }
   ].map(function (o) { return fill(TABLES.Applications, o); });
   var pledges = [
+    { code: "DN-3JX9", appId: "FUND", createdAt: now - 70 * H, sponsorName: "Joseph Mwangi", sponsorEmail: "joseph@example.com", sponsorAnon: "false", amount: 50, status: "paid", payMethod: "Venmo", payRef: "SIM-9QX2LM", paidAt: now - 70 * H },
+    { code: "DN-5KP1", appId: "FUND", createdAt: now - 66 * H, sponsorName: "Priya Sharma", sponsorEmail: "priya@example.com", sponsorAnon: "false", amount: 25, status: "paid", payMethod: "Credit card", payRef: "SIM-4LPZ8A", paidAt: now - 66 * H },
+    { code: "DN-7RM4", appId: "FUND", createdAt: now - 60 * H, sponsorName: "", sponsorEmail: "anon2@example.com", sponsorAnon: "true", amount: 90, status: "paid", payMethod: "PayPal", payRef: "SIM-7TT3QE", paidAt: now - 60 * H },
+    { code: "DN-2HB8", appId: "FUND", createdAt: now - 52 * H, sponsorName: "The Okoro family", sponsorEmail: "okoro@example.com", sponsorAnon: "false", amount: 180, status: "paid", payMethod: "Credit card", payRef: "SIM-2HH7WD", paidAt: now - 52 * H },
+    { code: "DN-6VN3", appId: "FUND", createdAt: now - 44 * H, sponsorName: "Elena Ruiz", sponsorEmail: "elena@example.com", sponsorAnon: "false", amount: 10, status: "paid", payMethod: "Debit card", payRef: "SIM-6VB1KS", paidAt: now - 44 * H },
+    { code: "DN-4CS7", appId: "FUND", createdAt: now - 36 * H, sponsorName: "Sam Carter", sponsorEmail: "sam@example.com", sponsorAnon: "false", amount: 30, status: "paid", payMethod: "Venmo", payRef: "SIM-4CC9NE", paidAt: now - 36 * H },
     { code: "DN-8QW2", appId: "FUND", createdAt: now - 40 * H, sponsorName: "Prof. Daniel Osei", sponsorEmail: "daniel@example.com", sponsorAnon: "false", amount: 100, status: "paid", payMethod: "Credit card", payRef: "SIM-2KD8PL", paidAt: now - 40 * H },
     { code: "PL-H7KQ", appId: "wanjiru1", createdAt: now - 17 * H, sponsorName: "Lena Brandt", sponsorEmail: "lena@example.com", sponsorAnon: "false", amount: 90, status: "due", dueAt: now + 7 * H },
     { code: "PL-R2MX", appId: "kwame001", createdAt: now - 50 * H, sponsorName: "", sponsorEmail: "anon@example.com", sponsorAnon: "true", amount: 90, status: "paid", dueAt: now - 26 * H, payMethod: "Credit card", payRef: "SIM-7F3K2Q", paidAt: now - 49 * H },

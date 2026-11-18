@@ -154,6 +154,16 @@ footer a:hover { text-decoration: underline }
 .hl-fee { color: var(--accent) }
 .hl-phd { background: linear-gradient(transparent 64%, var(--gold) 64%, var(--gold) 92%, transparent 92%) }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 4px; font-size: 16px; max-width: calc(100% - 32px); z-index: 30 }
+.thanks-teaser { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 6px; padding: 14px 18px }
+.thanks-teaser p { margin: 0; font-family: var(--display); font-size: 19px }
+.thanks-teaser a { font-weight: 600; color: var(--accent) }
+.stats > div { text-align: center }
+.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px }
+.wall div { display: flex; align-items: center; justify-content: center; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; font-family: var(--display); font-size: 20px; font-weight: 600; text-align: center }
+.wall.compact { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 18px }
+.wall.compact div { display: block; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 9px 4px; font-size: 17px; text-align: left }
+.wall .anon { color: var(--muted); font-style: italic; font-weight: 500 }
+.eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: 14px; font-weight: 700; color: var(--accent); margin: 28px 0 0 }
 .thanks { columns: 2 220px; gap: 24px; font-size: 16px }
 .thanks div { break-inside: avoid; padding: 6px 0; border-bottom: 1px solid var(--line) }
 footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
@@ -206,8 +216,17 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
       <select id="f-status" aria-label="Filter by status"><option value="">Any status</option><option value="open">Needs a sponsor</option><option value="pledged">Pledged</option><option value="paid">Paid</option></select>
     </div>
     <div id="cards"></div>
-    <h2>Thank-you wall</h2>
-    <div class="thanks" id="thanks"></div>
+    <div class="thanks-teaser" id="thanks"></div>
+  </main>
+
+  <main id="view-thanks" hidden>
+    <p class="eyebrow">Thank-you wall</p>
+    <h1>Thank you to everyone who gave.</h1>
+    <p class="lede">Every name here helped a student send in their UMass Amherst application. Some covered a whole fee, some chipped in a few dollars, and some gave to the general fund. All of it counts.</p>
+    <div class="stats" id="wall-stats"></div>
+    <div class="wall" id="wall"></div>
+    <div class="actions" style="margin-top:12px"><button type="button" class="ghost" id="wall-demo" hidden>Preview with 50 names</button></div>
+    <p class="lede" style="margin-top:20px">Want your name here? <a href="#board">Sponsor a student</a> or <a href="#sponsor">give to the general fund</a>.</p>
   </main>
 
   <main id="view-apply" hidden>
@@ -363,7 +382,7 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
     </form>
     <div id="track-result"></div>
   </main>
-  <footer><a href="#about" id="foot-about">About</a> · Independent community project. Not affiliated with or endorsed by UMass Amherst. Sponsorship isn't guaranteed.</footer>
+  <footer><a href="#about" id="foot-about">About</a> · <a href="#thanks">Thank-you wall</a> · Independent community project. Not affiliated with or endorsed by UMass Amherst. Sponsorship isn't guaranteed.</footer>
 </div>
 <div class="scrim" id="scrim" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title" id="modal"></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -438,6 +457,18 @@ function cleanLink(u) {
   if (u.length > 600 || !/^https:\/\/([a-z0-9-]+\.)*umass\.edu(\/|\?|$)/i.test(u)) fail("The payment link must be the one from your UMass application portal (it starts with https:// and is on umass.edu).");
   return u;
 }
+/* Thank-you wall: everyone who has paid, grouped by email. Only names leave here, never emails or who they paid for. */
+function wallOf(pledges) {
+  var by = {}, total = 0;
+  pledges.filter(function (p) { return p.status === "paid"; }).forEach(function (p) {
+    var k = lc(p.sponsorEmail) || p.code, d = by[k] || (by[k] = { name: "", first: num(p.paidAt) });
+    if (!yes(p.sponsorAnon) && String(p.sponsorName || "").trim()) d.name = String(p.sponsorName).trim();
+    d.first = Math.min(d.first || num(p.paidAt), num(p.paidAt)); total += num(p.amount);
+  });
+  var all = Object.keys(by).map(function (k) { return by[k]; });
+  return { names: all.filter(function (d) { return d.name; }).sort(function (a, b) { return a.first - b.first; }).map(function (d) { return d.name; }),
+    anon: all.filter(function (d) { return !d.name; }).length, sponsors: all.length, total: total };
+}
 function isLive(a) { return yes(a.verified); }
 function pledgeView(db, p) {
   var a = db.table("Applications").all().filter(function (x) { return x.id === p.appId; })[0];
@@ -495,7 +526,7 @@ function expireHolds(db) {
 }
 
 function handle(req, db) {
-  expireHolds(db);
+  if (!req._ro) expireHolds(db);   // read-only lookups skip this; a 10-minute trigger keeps holds current
   var A = db.table("Applications"), P = db.table("Pledges"), S = db.table("Sponsors"), t = db.now(), act = req.action;
   function app(id) { var a = A.all().filter(function (x) { return x.id === id; })[0]; if (!a) fail("That applicant is no longer listed."); return a; }
   function appByNo() {
@@ -521,6 +552,7 @@ function handle(req, db) {
     var c = cycleOf(t), gifts = P.all().filter(function (p) { return p.appId === FUND_ID && p.status === "paid"; });
     var promised = sum(S.all().filter(function (s) { return matchesCycle(s, c); }), function (s) { return Math.max(0, num(s.students) - usedThisCycle(db, s.email, c)); });
     return { students: A.all().filter(isLive).map(function (a) { return pubApp(db, a); }), promised: Math.floor(promised), cycle: c, inSeason: inSeason(t), now: t,
+      wall: wallOf(P.all()),
       fund: { total: sum(gifts, function (p) { return num(p.amount); }), donors: gifts.sort(function (a, b) { return num(b.paidAt) - num(a.paidAt); }).slice(0, 12).map(function (p) { return { name: yes(p.sponsorAnon) ? "" : p.sponsorName, amount: num(p.amount) }; }) } };
   }
   if (act === "donate") {
@@ -705,6 +737,12 @@ function seedData(now) {
       statement: "I'm finishing my associate degree at Holyoke Community College while working nights as a nursing assistant. I want to transfer to UMass Amherst to complete a BS in Nursing and become a registered nurse in western Massachusetts, where rural clinics can't find enough staff.\n\nI'm the first in my family to go to college and I support my younger brother. My Common App fee waiver request didn't go through, and right now $90 is a week of groceries.\n\nA sponsor would help me take the next step." }
   ].map(function (o) { return fill(TABLES.Applications, o); });
   var pledges = [
+    { code: "DN-3JX9", appId: "FUND", createdAt: now - 70 * H, sponsorName: "Joseph Mwangi", sponsorEmail: "joseph@example.com", sponsorAnon: "false", amount: 50, status: "paid", payMethod: "Venmo", payRef: "SIM-9QX2LM", paidAt: now - 70 * H },
+    { code: "DN-5KP1", appId: "FUND", createdAt: now - 66 * H, sponsorName: "Priya Sharma", sponsorEmail: "priya@example.com", sponsorAnon: "false", amount: 25, status: "paid", payMethod: "Credit card", payRef: "SIM-4LPZ8A", paidAt: now - 66 * H },
+    { code: "DN-7RM4", appId: "FUND", createdAt: now - 60 * H, sponsorName: "", sponsorEmail: "anon2@example.com", sponsorAnon: "true", amount: 90, status: "paid", payMethod: "PayPal", payRef: "SIM-7TT3QE", paidAt: now - 60 * H },
+    { code: "DN-2HB8", appId: "FUND", createdAt: now - 52 * H, sponsorName: "The Okoro family", sponsorEmail: "okoro@example.com", sponsorAnon: "false", amount: 180, status: "paid", payMethod: "Credit card", payRef: "SIM-2HH7WD", paidAt: now - 52 * H },
+    { code: "DN-6VN3", appId: "FUND", createdAt: now - 44 * H, sponsorName: "Elena Ruiz", sponsorEmail: "elena@example.com", sponsorAnon: "false", amount: 10, status: "paid", payMethod: "Debit card", payRef: "SIM-6VB1KS", paidAt: now - 44 * H },
+    { code: "DN-4CS7", appId: "FUND", createdAt: now - 36 * H, sponsorName: "Sam Carter", sponsorEmail: "sam@example.com", sponsorAnon: "false", amount: 30, status: "paid", payMethod: "Venmo", payRef: "SIM-4CC9NE", paidAt: now - 36 * H },
     { code: "DN-8QW2", appId: "FUND", createdAt: now - 40 * H, sponsorName: "Prof. Daniel Osei", sponsorEmail: "daniel@example.com", sponsorAnon: "false", amount: 100, status: "paid", payMethod: "Credit card", payRef: "SIM-2KD8PL", paidAt: now - 40 * H },
     { code: "PL-H7KQ", appId: "wanjiru1", createdAt: now - 17 * H, sponsorName: "Lena Brandt", sponsorEmail: "lena@example.com", sponsorAnon: "false", amount: 90, status: "due", dueAt: now + 7 * H },
     { code: "PL-R2MX", appId: "kwame001", createdAt: now - 50 * H, sponsorName: "", sponsorEmail: "anon@example.com", sponsorAnon: "true", amount: 90, status: "paid", dueAt: now - 26 * H, payMethod: "Credit card", payRef: "SIM-7F3K2Q", paidAt: now - 49 * H },
@@ -725,7 +763,7 @@ function seedData(now) {
 /* ===== Website ===== */
 var API_URL = (window.FEE_BRIDGE_API || "").trim();
 var REMOTE = !!API_URL;
-var KEY = "feebridge-v8";
+var KEY = "feebridge-v9";
 const $ = id => document.getElementById(id);
 const usd = n => "$" + Number(n).toFixed(0);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -766,18 +804,20 @@ let views = {};                              // code -> pledge view
 let expanded = null, formFor = null, amountPick = null, busy = false, track = null;
 const saveMine = () => store(KEY + "-pledges", mine);
 
+/* On the live site, show the last list this browser saw straight away, then update it. */
+if (REMOTE) { const c = recall(KEY + "-list"); if (c && c.students) { data = c; loaded = true; } }
 async function refresh() {
   try {
     const r = await call({ action: "list" });
-    data = r; if (REMOTE) skew = r.now - Date.now(); loaded = true; loadError = "";
-    const keep = [];
-    for (const m of mine) {
-      try { const v = await call({ action: "pledgeLookup", code: m.code, email: m.email }); if (v.status !== "released") { views[m.code] = v; keep.push(m); } else delete views[m.code]; }
-      catch { delete views[m.code]; }
-    }
-    mine = keep; saveMine();
-  } catch (e) { loadError = e.message; }
+    data = r; if (REMOTE) { skew = r.now - Date.now(); store(KEY + "-list", r); } loaded = true; loadError = "";
+  } catch (e) { if (!loaded) loadError = e.message; }
   fillFilters(); renderBoard();
+  if (mine.length) {
+    const res = await Promise.all(mine.map(m => call({ action: "pledgeLookup", code: m.code, email: m.email }).then(v => [m, v], () => [m, null])));
+    mine = res.filter(([m, v]) => v && v.status !== "released").map(([m]) => m);
+    views = {}; res.forEach(([m, v]) => { if (v && v.status !== "released") views[m.code] = v; });
+    saveMine(); renderBoard();
+  }
   if (track && !$("view-track").hidden) lookupTrack(track.appNo, track.email, true);
 }
 
@@ -811,7 +851,6 @@ function renderBoard() {
     <div class="s-left"><b>${usd(need.reduce((a, s) => a + s.pool.left, 0))}</b>still needed</div>
     <div class="s-pool"><b>${S.filter(s => s.status === "pooling").length}</b>pools filling</div>
     <div class="s-paid"><b>${S.filter(s => s.status === "paid" || s.status === "confirmed").length}</b>fees covered</div>
-    ${data.fund && data.fund.total ? `<div class="s-fund"><b>${usd(data.fund.total)}</b>in the general fund</div>` : ""}
     ${data.promised ? `<div class="s-promised"><b>${data.promised}</b>more promised by committed sponsors for Fall ${data.cycle}</div>` : ""}`;
 
   const mineList = Object.values(views);
@@ -841,8 +880,13 @@ function renderBoard() {
   $("cards").innerHTML = list.length ? list.map(card).join("") : `<p class="lede">${S.some(s => s.status !== "confirmed") ? "No applicants match these filters." : "No applications yet. Once someone applies, they'll appear here."}</p>`;
 
   const paid = S.filter(s => s.status === "paid" || s.status === "confirmed").sort((a, b) => b.paidAt - a.paidAt);
-  const fundRows = (data.fund ? data.fund.donors : []).map(d => `<div><b>${esc(d.name || "An anonymous donor")}</b> gave ${usd(d.amount)} to the general fund</div>`).join("");
-  $("thanks").innerHTML = paid.length || fundRows ? fundRows + paid.map(s => `<div><b>${esc(names(s.pool.contributors).replace(/^an/, "An"))}</b> covered ${esc(first(s.name))}'s fee for ${esc(s.program)}</div>`).join("") : `<p class="hint">Paid fees will be listed here.</p>`;
+  const w = data.wall || { names: [], anon: 0, sponsors: 0, total: 0 };
+  $("thanks").innerHTML = w.sponsors ? `<p>${w.sponsors} ${w.sponsors === 1 ? "person has" : "people have"} given ${usd(w.total)} so far. Thank you.</p><a href="#thanks">See the thank-you wall</a>` : `<p>Be the first name on the thank-you wall.</p><a href="#sponsor">Become a sponsor</a>`;
+  $("wall-stats").innerHTML = `<div class="s-need"><b>${w.sponsors + (wallDemo ? DEMO_NAMES.length : 0)}</b>sponsors and donors</div><div class="s-left"><b>${usd(w.total)}</b>given so far</div><div class="s-paid"><b>${paid.length}</b>fees covered</div><div class="s-fund"><b>${usd(data.fund ? data.fund.total : 0)}</b>in the general fund</div>`;
+  const wn = wallDemo ? w.names.concat(DEMO_NAMES) : w.names;
+  $("wall").classList.toggle("compact", wn.length > 16);
+  $("wall").innerHTML = wn.map(n => `<div>${esc(n)}</div>`).join("") + (w.anon ? `<div class="anon">${w.anon === 1 ? "An anonymous sponsor" : `${w.anon} anonymous sponsors`}</div>` : "") || `<p class="hint">Names of sponsors will appear here.</p>`;
+  $("wall-demo").hidden = REMOTE; $("wall-demo").textContent = wallDemo ? "Back to the example names" : "Preview with 50 names";
 }
 
 const partChoices = s => [10, 30, 50].filter(a => a < s.pool.left);
@@ -1117,6 +1161,11 @@ function renderCommitment(s) {
   cycleOptions($("m-cycles"), s.cycle, s.cycles);
   commitCtx = s;
 }
+/* Thank-you wall demo: shows how a long list looks (preview only) */
+let wallDemo = false;
+const DEMO_NAMES = ["Abena Owusu", "Marco Bianchi", "Hana Kim", "David Levi", "Fatima Zahra", "Liam O'Connor", "Mei Lin", "Carlos Mendes", "Aisha Bello", "Tom Becker", "Nia Johnson", "Raj Patel", "Sofia Rossi", "Kofi Asante", "Emma Larsen", "Yusuf Demir", "Grace Wanjiku", "Lucas Martin", "Amara Diop", "Noah Fischer", "Zainab Musa", "Ethan Brooks", "Leila Haddad", "Chen Wei", "Maya Cohen", "Samuel Tesfaye", "Olivia Grant", "Ibrahim Sow", "Ana Costa", "The Nkemelu family", "Ben Turner", "Ruth Achieng", "Diego Alvarez", "Imani Okafor", "Jonas Berg", "Ama Serwaa", "Pedro Silva", "Lina Nasser", "Michael Ade", "Chloe Dubois", "Kwesi Boateng", "Nadia Petrova", "Harper Lee Hall", "CICS grad student group"];
+$("wall-demo").addEventListener("click", () => { wallDemo = !wallDemo; renderBoard(); });
+
 /* General fund donation */
 let fundPick = 25;
 $("fund-chips").addEventListener("click", e => {
@@ -1210,7 +1259,7 @@ $("skip").hidden = $("reset").hidden = REMOTE;
 $("skip").addEventListener("click", () => { L.offset += 6 * 3600e3; persist(); refresh(); toast("Moved ahead 6 hours. Unpaid holds past 24 hours and pools past 7 days are released."); });
 $("reset").addEventListener("click", () => { resetLocal(); mine = []; views = {}; saveMine(); expanded = null; track = null; $("track-result").innerHTML = ""; $("commit-result").innerHTML = ""; refresh(); toast("Demo reset."); });
 
-const VIEWS = ["board", "apply", "sponsor", "track", "about"];
+const VIEWS = ["board", "apply", "sponsor", "track", "about", "thanks"];
 function route() {
   const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : "board";
   for (const n of VIEWS) { $("view-" + n).hidden = n !== v; $("nav-" + n)?.removeAttribute("aria-current"); }
@@ -1234,7 +1283,7 @@ window.addEventListener("hashchange", () => setTimeout(fitTitles));
 window.addEventListener("hashchange", route);
 cycleOptions($("s-cycles"), cycleOf(clock()));
 setInterval(() => { if (!co && !busy && !formFor) refresh(); }, REMOTE ? 60e3 : 30e3);
-route(); refresh(); fitTitles();
+route(); if (loaded) { fillFilters(); renderBoard(); } refresh(); fitTitles();
 </script>
 
 </body>
