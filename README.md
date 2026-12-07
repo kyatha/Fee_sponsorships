@@ -52,6 +52,11 @@ The script sends emails from your Gmail: application numbers, pledge codes, "tim
 - **Sponsors:** committed sponsors and which reminders they've had.
 - **Log:** every event, with the time it happened.
 
+### Applicant photos and waiver proof
+
+- **Photos (optional):** saved to the Drive folder "UMass Fee Bridge applicant photos" and shared view-only by link so the site can show them. A new photo stays hidden until you type `yes` in its **photoOk** cell; you get an email for each one. To reject a photo, clear its **photo** cell. If your Google account doesn't allow link sharing (some university accounts don't), photos won't load and cards show initials instead.
+- **Waiver proof:** applicants who say their waiver was declined must upload the decline email (PDF, JPG or PNG, up to 4 MB). It goes to the Drive folder "UMass Fee Bridge waiver proof (private)", is never shared, and its link is in the **waiverProof** column, with any reference number in **waiverRef**. Applicants who haven't applied for a waiver can't submit.
+
 Only you can open the Sheet. Emails, UMass applicant IDs, application numbers and codes never go to the public board. Anyone with the web app URL can use the same actions as the website: apply, pledge, pay and look up.
 
 ## Turn on GitHub Pages

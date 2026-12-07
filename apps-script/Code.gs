@@ -10,6 +10,8 @@
  * Only you can open the Sheet. The website only receives public fields (see pubApp in the shared rules).
  */
 var SITE_URL = "https://kyatha.github.io/Fee_sponsorships/";
+var PHOTO_FOLDER = "UMass Fee Bridge applicant photos";
+var PROOF_FOLDER = "UMass Fee Bridge waiver proof (private)";
 var SEND_EMAILS = true;   // set to false to stop all emails (they come from your Gmail; ~100/day limit on free accounts)
 
 function setup() {
@@ -97,6 +99,25 @@ function sheetDb() {
     now: function () { return Date.now(); },
     site: SITE_URL,
     log: function (no, ev, d) { ss.getSheetByName("Log").appendRow([new Date().toISOString(), safe(no), ev, safe(d)]); },
+    /* Photos are saved to a Drive folder that only you own, shared view-only by link so the site can show them. */
+    savePhoto: function (a, dataUrl) {
+      var it = DriveApp.getFoldersByName(PHOTO_FOLDER), folder = it.hasNext() ? it.next() : DriveApp.createFolder(PHOTO_FOLDER);
+      var f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(dataUrl.split(",")[1]), "image/jpeg", a.appNo + ".jpg"));
+      try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }
+      catch (e) { ss.getSheetByName("Log").appendRow([new Date().toISOString(), safe(a.appNo), "photo sharing failed", safe(String(e))]); }
+      try { if (SEND_EMAILS) MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "Photo to review: " + a.name, a.name + " (" + a.appNo + ") added a photo: " + f.getUrl() + "\n\nTo show it on the site, type yes in the photoOk column of the Applications tab. To reject it, clear the photo cell."); } catch (e) {}
+      return "https://drive.google.com/thumbnail?id=" + f.getId() + "&sz=w400";
+    },
+    /* Decline emails stay private: not shared with anyone, only you can open them from the waiverProof column. */
+    saveProof: function (a, p) {
+      var it = DriveApp.getFoldersByName(PROOF_FOLDER), folder = it.hasNext() ? it.next() : DriveApp.createFolder(PROOF_FOLDER);
+      var f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(p.data.split(",")[1]), p.type, a.appNo + " waiver proof." + PROOF_TYPES[p.type]));
+      return f.getUrl();
+    },
+    removePhoto: function (url) {
+      var m = /id=([\w-]+)/.exec(url || ""); if (!m) return;
+      try { DriveApp.getFileById(m[1]).setTrashed(true); } catch (e) {}
+    },
     mail: function (to, subject, body) {
       if (!SEND_EMAILS || String(to).indexOf("@example.com") > 0) return;
       try { MailApp.sendEmail({ to: to, subject: subject, body: body + "\n\nUMass Fee Bridge (independent, not affiliated with UMass Amherst)", name: "UMass Fee Bridge" }); }
@@ -106,6 +127,7 @@ function sheetDb() {
 }
 
 /* ===== Shared rules: the same code runs in Google Apps Script (Sheet mode) and in the browser (preview mode). ===== */
+var MAX_WORDS = 200;           // longest statement allowed
 var FEE = 90;                    // UMass Amherst graduate application fee, USD
 var MIN_SHARE = 5;               // smallest pool contribution, USD
 var HOLD_MS = 24 * 3600e3;       // time to pay once a fee is fully pledged
@@ -113,7 +135,7 @@ var CONFIRM_MS = 7 * 24 * 3600e3; // a paid fee counts as confirmed if the appli
 var POOL_MS = 7 * 24 * 3600e3;   // time for a pool to fill before its pledges are released
 
 var TABLES = {
-  Applications: ["id", "appNo", "createdAt", "name", "email", "umassId", "country", "field", "program", "level", "deadline", "waiver", "statement", "status", "paidAt", "releases", "verified", "verifyCode", "confirmedAt", "payLink", "stage"],
+  Applications: ["id", "appNo", "createdAt", "name", "email", "umassId", "country", "field", "program", "level", "deadline", "waiver", "statement", "status", "paidAt", "releases", "verified", "verifyCode", "confirmedAt", "payLink", "stage", "photo", "photoOk", "waiverRef", "waiverProof"],
   Pledges: ["code", "appId", "createdAt", "sponsorName", "sponsorEmail", "sponsorAnon", "amount", "status", "dueAt", "payMethod", "payRef", "paidAt"],
   Sponsors: ["code", "createdAt", "name", "email", "anon", "students", "cycles", "prefField", "prefCountry", "status", "reminded"]
 };
@@ -163,7 +185,7 @@ function statusOf(pool) { return pool.paid >= FEE ? "paid" : pool.committed >= F
 function pubApp(db, a) {
   var pool = poolOf(db, a), st = statusOf(pool);
   if (st === "paid" && a.confirmedAt) st = "confirmed";
-  return { id: a.id, name: a.name, country: a.country, field: a.field, program: a.program, level: a.level, stage: stageOf(a), levelLabel: levelLabel(a), deadline: a.deadline,
+  return { id: a.id, name: a.name, country: a.country, field: a.field, program: a.program, level: a.level, stage: stageOf(a), levelLabel: levelLabel(a), photo: photoShown(a) ? a.photo : "", deadline: a.deadline,
     waiver: a.waiver, statement: a.statement, region: regionOf(a.country), status: st, pool: pool, releases: num(a.releases), paidAt: num(a.paidAt) };
 }
 /* Applicants may paste the third-party payment link from their UMass portal. Only umass.edu links are accepted. */
@@ -183,6 +205,28 @@ function wallOf(pledges) {
   var all = Object.keys(by).map(function (k) { return by[k]; });
   return { names: all.filter(function (d) { return d.name; }).sort(function (a, b) { return a.first - b.first; }).map(function (d) { return d.name; }),
     anon: all.filter(function (d) { return !d.name; }).length, sponsors: all.length, total: total };
+}
+/* Optional applicant photo: a small square JPEG made in the browser. On the live site it shows only after the organiser types "yes" in the photoOk column. */
+function cleanPhoto(p) {
+  p = String(p || ""); if (!p) return "";
+  if (p.length > 120000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p)) fail("That photo didn't upload properly. Try another image.");
+  return p;
+}
+/* Waiver proof (the decline email as a PDF or picture). Private: kept in the organiser's Drive, never shown on the site. */
+var PROOF_TYPES = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
+function cleanProof(p) {
+  p = p || {}; var m = /^data:([\w\/.+-]+);base64,([A-Za-z0-9+\/=]+)$/.exec(String(p.data || ""));
+  if (!m || !PROOF_TYPES[m[1]]) fail("Upload the decline email as a PDF, JPG or PNG file.");
+  if (p.data.length > 5600000) fail("That file is too big. Keep it under 4 MB.");
+  return { type: m[1], data: p.data, name: String(p.name || "proof").replace(/[^\w .()-]/g, "").slice(0, 80) || "proof" };
+}
+function waiverDeclined(w) { return /declined/i.test(String(w || "")); }
+function photoShown(a) { return !!a.photo && /^(yes|y|ok|true)$/i.test(String(a.photoOk || "").trim()); }
+function setPhoto(db, a, data) {
+  var p = cleanPhoto(data);
+  if (a.photo) db.removePhoto(a.photo);
+  a.photo = p ? db.savePhoto(a, p) : ""; a.photoOk = p && db.demo ? "yes" : "";
+  db.log(a.appNo, p ? "photo added, waiting for review" : "photo removed", "");
 }
 function isLive(a) { return yes(a.verified); }
 function pledgeView(db, p) {
@@ -205,7 +249,7 @@ function sponsorView(db, s) {
     status: s.status, cycle: c, used: Math.round(usedThisCycle(db, s.email, c) * 10) / 10, countsThisCycle: matchesCycle(s, c) };
 }
 
-function trackView(db, a) { var v = pubApp(db, a); v.appNo = a.appNo; v.payLink = a.payLink || ""; v.verified = yes(a.verified); if (!v.verified) v.status = "unverified"; return v; }
+function trackView(db, a) { var v = pubApp(db, a); v.appNo = a.appNo; v.payLink = a.payLink || ""; v.photo = a.photo || ""; v.photoStatus = !a.photo ? "none" : photoShown(a) ? "shown" : "review"; v.verified = yes(a.verified); if (!v.verified) v.status = "unverified"; return v; }
 function sendCode(db, a) {
   db.mail(a.email, "Your UMass Fee Bridge verification code: " + a.verifyCode,
     "Hi " + a.name.split(" ")[0] + ",\n\nYour verification code is " + a.verifyCode + ". Enter it on the site to put your request on the sponsor board.\n\nYour application number is " + a.appNo + ". Keep it private.\n\n" + db.site + "#track");
@@ -291,13 +335,18 @@ function handle(req, db) {
     if (!STAGES[stg]) fail("Choose undergraduate or graduate.");
     if (STAGES[stg].indexOf(String(d.level).trim()) < 0) fail(stg === "Undergraduate" ? "Choose first-year or transfer." : "Choose Master's, PhD or MS/PhD.");
     if (COUNTRIES.indexOf(String(d.country).trim()) < 0) fail("Choose your country from the list.");
-    if (wordCount(d.statement) > 150) fail("The statement is over 150 words.");
+    if (wordCount(d.statement) > MAX_WORDS) fail("The statement is over " + MAX_WORDS + " words.");
+    if (/not applied|haven't applied|hasn't applied/i.test(String(d.waiver))) fail("Apply to UMass for a fee waiver first. If it's declined, come back and upload the decline email.");
+    var proof = waiverDeclined(d.waiver) ? cleanProof(d.proof) : null;
     if (A.all().some(function (x) { return lc(x.email) === lc(d.email); })) fail("There's already an application with this email. One application per person: use Track my application to see it.");
     if (A.all().some(function (x) { return lc(x.umassId) === lc(d.umassId); })) fail("There's already an application with this UMass applicant ID. One application per person.");
     var max = A.all().reduce(function (m, r) { return Math.max(m, num(String(r.appNo).split("-")[2])); }, 4299);
     var o = { id: rnd(8), appNo: "FB-26-" + (max + 1), createdAt: t, status: "open", releases: 0, verified: "false", verifyCode: String(Math.floor(100000 + Math.random() * 900000)) };
     keys.forEach(function (k) { o[k] = String(d[k]).trim().slice(0, k === "statement" ? 2000 : 200); });
     o.payLink = cleanLink(d.payLink); o.stage = stg;
+    o.waiverRef = String(d.waiverRef || "").trim().slice(0, 80);
+    if (proof) o.waiverProof = db.saveProof(o, proof);
+    if (d.photo) setPhoto(db, o, d.photo);
     A.add(o); db.log(o.appNo, "applied (not yet verified)", o.country + ", " + o.program);
     sendCode(db, o);
     var out = { appNo: o.appNo }; if (db.demo) out.demoCode = o.verifyCode;
@@ -317,6 +366,10 @@ function handle(req, db) {
         .forEach(function (s) { db.mail(s.email, "A new applicant matches what you asked for", va.name + " from " + va.country + " (" + levelLabel(va) + ", " + va.program + ") is looking for help with their $" + FEE + " UMass Amherst application fee.\n\n" + db.site); });
     }
     return trackView(db, va);
+  }
+  if (act === "setPhoto") {
+    var pa = appByNo(); setPhoto(db, pa, req.photo); A.save(pa);
+    return trackView(db, pa);
   }
   if (act === "setLink") {
     var la = appByNo(), st0 = pubApp(db, la).status;
@@ -426,6 +479,9 @@ function remind(db) {
 }
 
 /* Fictional example data. */
+/* Sample photos for the example applicants in the preview. */
+var SAMPLE_PHOTOS = {};  // preview-only sample photos live in index.html
+
 function seedData(now) {
   var H = 3600e3, c = cycleOf(now);
   function fill(cols, o) { var r = {}; cols.forEach(function (k) { r[k] = o[k] === undefined ? "" : String(o[k]); }); return r; }
@@ -450,7 +506,7 @@ function seedData(now) {
       statement: "I grew up in Quetzaltenango, where my grandmother treats half the neighbourhood with plants from her garden. I want to study biology to understand why some of those remedies work and others don't.\n\nAt school I started a small project testing garden plant extracts against bacteria, with help from a teacher who lent me lab space after hours. It won our regional science fair.\n\nUMass Amherst is my first choice. International applicants can't get a fee waiver, and $90 is more than a week of my family's income." },
     { id: "jordan01", appNo: "FB-26-4162", createdAt: now - 3 * H, name: "Jordan Ellis", email: "jordan@example.com", umassId: "CA-2214881", country: "United States", field: "Nursing", program: "Nursing", stage: "Undergraduate", level: "Transfer", deadline: "2027-03-01", waiver: "Waiver request was declined", status: "open", releases: 0, verified: "true",
       statement: "I'm finishing my associate degree at Holyoke Community College while working nights as a nursing assistant. I want to transfer to UMass Amherst to complete a BS in Nursing and become a registered nurse in western Massachusetts, where rural clinics can't find enough staff.\n\nI'm the first in my family to go to college and I support my younger brother. My Common App fee waiver request didn't go through, and right now $90 is a week of groceries.\n\nA sponsor would help me take the next step." }
-  ].map(function (o) { return fill(TABLES.Applications, o); });
+  ].map(function (o) { if (SAMPLE_PHOTOS[o.id]) { o.photo = SAMPLE_PHOTOS[o.id]; o.photoOk = "yes"; } return fill(TABLES.Applications, o); });
   var pledges = [
     { code: "DN-3JX9", appId: "FUND", createdAt: now - 70 * H, sponsorName: "Joseph Mwangi", sponsorEmail: "joseph@example.com", sponsorAnon: "false", amount: 50, status: "paid", payMethod: "Venmo", payRef: "SIM-9QX2LM", paidAt: now - 70 * H },
     { code: "DN-5KP1", appId: "FUND", createdAt: now - 66 * H, sponsorName: "Priya Sharma", sponsorEmail: "priya@example.com", sponsorAnon: "false", amount: 25, status: "paid", payMethod: "Credit card", payRef: "SIM-4LPZ8A", paidAt: now - 66 * H },
@@ -474,3 +530,4 @@ function seedData(now) {
   ].map(function (o) { return fill(TABLES.Sponsors, o); });
   return { Applications: apps, Pledges: pledges, Sponsors: sponsors };
 }
+
