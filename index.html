@@ -381,7 +381,7 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
         <p>We're not rich. We're graduate students, recent graduates and members of the wider community. Many of us were once exactly where you are: an application ready to go, and a fee standing between us and the submit button. We dared to dream, and we know how unfair it feels when something this small gets in the way.</p>
         <p>This is our small gift to you. It won't cover everything, but it can make sure the fee isn't what stops you.</p>
         <p>Good luck with your application. We're cheering for you.</p>
-        <p class="sign">Kyatha, Tammy and community</p>
+        <p class="sign">Kyatha and community</p>
       </div>
 
       <h2>How it works</h2>
@@ -955,6 +955,11 @@ function renderBoard() {
   const order = { pooling: 0, open: 1, funding: 2, paid: 3 };
   const list = S.filter(s => s.status !== "confirmed").filter(s => (!fg || s.stage === fg) && (!fr || s.region === fr) && (!ff || s.field === ff) && (!fc || s.country === fc) && (!fs || s.status === fs))
     .sort((a, b) => order[a.status] - order[b.status] || new Date(a.deadline) - new Date(b.deadline));
+  /* The 10 applicants still needing money with the closest upcoming deadlines go to the top for visibility. */
+  const today = new Date(clock()); today.setHours(0, 0, 0, 0);
+  const soon = list.filter(s => (s.status === "open" || s.status === "pooling") && new Date(s.deadline + "T23:59:59") >= today)
+    .sort((a, b) => new Date(a.deadline) - new Date(b.deadline)).slice(0, 10);
+  list.splice(0, list.length, ...soon, ...list.filter(s => !soon.includes(s)));
   $("cards").innerHTML = list.length ? list.map(card).join("") : `<p class="lede">${S.some(s => s.status !== "confirmed") ? "No applicants match these filters." : "No applications yet. Once someone applies, they'll appear here."}</p>`;
 
   const paid = S.filter(s => s.status === "paid" || s.status === "confirmed").sort((a, b) => b.paidAt - a.paidAt);
