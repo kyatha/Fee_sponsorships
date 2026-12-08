@@ -1003,7 +1003,9 @@ function renderBoard() {
 const partChoices = s => [10, 30, 50].filter(a => a < s.pool.left);
 
 const initials = n => String(n).trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase();
-const avatar = (s, cls = "") => s.photo ? `<span class="avatar-btn" role="button" tabindex="0" data-zoom="${esc(s.photo)}" data-zoom-name="${esc(s.name)}" aria-label="Enlarge photo of ${esc(s.name)}"><img class="avatar ${cls}" src="${esc(s.photo)}" alt="Photo of ${esc(s.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="photoFailed(this)"></span>` : `<span class="avatar ini ${cls}" aria-hidden="true">${esc(initials(s.name))}</span>`;
+/* Sample photos for the example applicants on the live site (files in the repo's samples folder). */
+const SAMPLE_IMG = REMOTE ? { amina001: "samples/amina001.jpg", kwame001: "samples/kwame001.jpg", fatou001: "samples/fatou001.jpg" } : {};
+const avatar = (s, cls = "") => (s = Object.assign({}, s, { photo: s.photo || SAMPLE_IMG[s.id] || "" })).photo ? `<span class="avatar-btn" role="button" tabindex="0" data-zoom="${esc(s.photo)}" data-zoom-name="${esc(s.name)}" aria-label="Enlarge photo of ${esc(s.name)}"><img class="avatar ${cls}" src="${esc(s.photo)}" alt="Photo of ${esc(s.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="photoFailed(this)"></span>` : `<span class="avatar ini ${cls}" aria-hidden="true">${esc(initials(s.name))}</span>`;
 /* Turns any picked image into a 320 × 320 JPEG (about 20–40 KB), cropped to the centre. */
 function readPhoto(file) {
   return new Promise((res, rej) => {
