@@ -43,6 +43,11 @@ function dailyReminders() {
   var db = sheetDb();
   expireHolds(db);
   remind(db);
+  var due = poolsToTopUp(db);
+  if (due.length && SEND_EMAILS) {
+    var lines = due.map(function (p) { return "- " + p.name + " (" + p.appNo + "), deadline " + p.deadline + ": $" + p.left + " left"; }).join("\n");
+    try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "Top up " + due.length + " pool" + (due.length > 1 ? "s" : "") + " from the general fund", "These pools haven't filled and their deadline is today or tomorrow:\n\n" + lines + "\n\nGeneral fund received so far: $" + fundTotal(db) + ". Ask the Foundation to cover what's left from the fund, then add a row in the Pledges tab for that applicant with sponsorName \"General fund\", the amount, and status paid."); } catch (e) {}
+  }
 }
 
 /* Every 10 minutes: release pledges past their 24 hours and pools past 7 days. */
@@ -106,7 +111,7 @@ function sheetDb() {
       try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }
       catch (e) { ss.getSheetByName("Log").appendRow([new Date().toISOString(), safe(a.appNo), "photo sharing failed", safe(String(e))]); }
       try { if (SEND_EMAILS) MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "Photo to review: " + a.name, a.name + " (" + a.appNo + ") added a photo: " + f.getUrl() + "\n\nTo show it on the site, type yes in the photoOk column of the Applications tab. To reject it, clear the photo cell."); } catch (e) {}
-      return "https://drive.google.com/thumbnail?id=" + f.getId() + "&sz=w400";
+      return "https://lh3.googleusercontent.com/d/" + f.getId() + "=w400";
     },
     /* Decline emails stay private: not shared with anyone, only you can open them from the waiverProof column. */
     saveProof: function (a, p) {
@@ -115,7 +120,7 @@ function sheetDb() {
       return f.getUrl();
     },
     removePhoto: function (url) {
-      var m = /id=([\w-]+)/.exec(url || ""); if (!m) return;
+      var m = /(?:id=|\/d\/)([\w-]+)/.exec(url || ""); if (!m) return;
       try { DriveApp.getFileById(m[1]).setTrashed(true); } catch (e) {}
     },
     mail: function (to, subject, body) {
@@ -185,7 +190,7 @@ function statusOf(pool) { return pool.paid >= FEE ? "paid" : pool.committed >= F
 function pubApp(db, a) {
   var pool = poolOf(db, a), st = statusOf(pool);
   if (st === "paid" && a.confirmedAt) st = "confirmed";
-  return { id: a.id, name: a.name, country: a.country, field: a.field, program: a.program, level: a.level, stage: stageOf(a), levelLabel: levelLabel(a), photo: photoShown(a) ? a.photo : "", deadline: a.deadline,
+  return { id: a.id, name: a.name, country: a.country, field: a.field, program: a.program, level: a.level, stage: stageOf(a), levelLabel: levelLabel(a), photo: photoShown(a) ? photoUrl(a.photo) : "", deadline: a.deadline,
     waiver: a.waiver, statement: a.statement, region: regionOf(a.country), status: st, pool: pool, releases: num(a.releases), paidAt: num(a.paidAt) };
 }
 /* Applicants may paste the third-party payment link from their UMass portal. Only umass.edu links are accepted. */
@@ -221,6 +226,7 @@ function cleanProof(p) {
   return { type: m[1], data: p.data, name: String(p.name || "proof").replace(/[^\w .()-]/g, "").slice(0, 80) || "proof" };
 }
 function waiverDeclined(w) { return /declined/i.test(String(w || "")); }
+function photoUrl(u) { var m = /drive\.google\.com\/(?:thumbnail\?id=|file\/d\/|open\?id=|uc\?(?:export=view&)?id=)([\w-]+)/.exec(String(u)); return m ? "https://lh3.googleusercontent.com/d/" + m[1] + "=w400" : u; }
 function photoShown(a) { return !!a.photo && /^(yes|y|ok|true)$/i.test(String(a.photoOk || "").trim()); }
 function setPhoto(db, a, data) {
   var p = cleanPhoto(data);
@@ -464,6 +470,14 @@ function handle(req, db) {
 }
 
 /* Reminder emails to committed sponsors. Runs daily in Sheet mode. */
+/* Pools that still need money and whose deadline is today or tomorrow: the organisers top these up from the general fund. */
+function poolsToTopUp(db) {
+  var t = db.now(), day = 864e5;
+  return db.table("Applications").all().filter(isLive).map(function (a) { return { a: a, v: pubApp(db, a) }; })
+    .filter(function (x) { var due = new Date(x.a.deadline + "T23:59:59Z").getTime(); return x.v.status === "pooling" && due >= t && due - t <= 2 * day; })
+    .map(function (x) { return { name: x.a.name, appNo: x.a.appNo, deadline: x.a.deadline, left: x.v.pool.left }; });
+}
+function fundTotal(db) { return db.table("Pledges").all().filter(function (p) { return p.appId === FUND_ID && p.status === "paid"; }).reduce(function (s, p) { return s + num(p.amount); }, 0); }
 function remind(db) {
   var t = db.now(), c = cycleOf(t), m = new Date(t).getUTCMonth() + 1, S = db.table("Sponsors");
   if (!inSeason(t)) return 0;

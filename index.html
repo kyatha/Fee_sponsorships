@@ -137,6 +137,10 @@ form.apply, .box { display: grid; gap: 16px; background: var(--surface); border:
 .mono { font-family: var(--mono) }
 body.busy { cursor: progress }
 .codebox { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; font-size: 16px }
+.faq details { border-bottom: 1px solid var(--line); padding: 12px 0 }
+.faq details:first-child { border-top: 1px solid var(--line) }
+.faq summary { cursor: pointer; font-weight: 600; color: var(--accent); font-size: 17px }
+.faq details p { margin: 8px 0 0 }
 .codebox summary { cursor: pointer; font-weight: 600; color: var(--accent) }
 #mine:not(:empty) { margin-bottom: 14px }
 .h3 { font-family: var(--display); font-weight: 600; font-size: 20px; margin: 18px 0 10px }
@@ -328,7 +332,7 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
     <h1>Become a sponsor</h1>
     <p class="lede">Pick a student on the sponsor board, give to the general fund, or commit to a number of students each season. You can do all three.</p>
     <h2>Donate to the general fund</h2>
-    <p class="lede">Not sure who to choose? Give any amount, and we'll use it to cover applicants who are still waiting for a sponsor, closest deadline first.</p>
+    <p class="lede">Not sure who to choose? Give any amount, and we'll use it to finish pools a day before the applicant's deadline, then to cover applicants still waiting for a sponsor, closest deadline first.</p>
     <form class="box" id="fund-form" novalidate>
       <div class="field"><span class="lbl">Amount</span>
         <div class="chips" id="fund-chips" role="group" aria-label="Amount"><button type="button" class="chip" data-fund="10">$10</button><button type="button" class="chip on" data-fund="25">$25</button><button type="button" class="chip" data-fund="50">$50</button><button type="button" class="chip" data-fund="90">$90 <small>one full fee</small></button><button type="button" class="chip" data-fund="180">$180 <small>two fees</small></button>
@@ -387,13 +391,12 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
       <h2>How it works</h2>
       <ol class="steps">
         <li><b>Apply.</b> Students from anywhere applying to UMass Amherst, undergraduate or graduate, share a short statement and verify their email.</li>
-        <li><b>Sponsors step in.</b> One sponsor covers the whole $90 fee, or several chip in and pool their shares. Anyone can also give to the general fund, which covers applicants still waiting, closest deadline first. Chip-ins can be paid right away or pledged and paid once the fee is full.</li>
+        <li><b>Sponsors step in.</b> One sponsor covers the whole $90 fee, or several chip in and pool their shares. Anyone can also give to the general fund, which finishes pools a day before their deadline and then covers applicants still waiting, closest deadline first. Chip-ins can be paid right away or pledged and paid once the fee is full.</li>
         <li><b>The fee gets paid.</b> Sponsors pay within 24 hours, the fee goes to UMass, and the applicant confirms once their application shows it as paid.</li>
       </ol>
 
       <h2>Where the money goes</h2>
-      <p>Pool shares go into one account run by the organisers, and every dollar goes to UMass Amherst application fees. Shares paid before a pool fills are collected right away. If that pool doesn't fill before the applicant's deadline, we put the money toward another applicant's fee.</p>
-      <p>When you choose an applicant, that choice is your recommendation. We fund applicants in the order sponsors choose them. Nobody takes a cut. We keep a record of every pledge and payment, and any pledge that doesn't complete is released, so nothing is charged.</p>
+      <p>Every dollar goes straight to a UMass Amherst Foundation account set up for application fees. The organisers never hold or handle any money. When you choose an applicant, that choice is your recommendation. We fund applicants in the order sponsors choose them. Nobody takes a cut. We keep a record of every pledge and payment, and any pledge that doesn't complete is released, so nothing is charged.</p>
 
       <h2>No guarantees, just community</h2>
       <p>UMass Fee Bridge connects applicants with people who want to help. We can't promise that every request will be covered, and we don't pay fees ourselves. Every fee here is covered by a volunteer sponsor's choice. We're not part of UMass Amherst and can't affect admissions decisions. A covered fee only means one less thing standing between you and submitting your application.</p>
@@ -401,8 +404,24 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
       <h2>Your privacy</h2>
       <p>Sponsors see an applicant's name, country, program, statement and photo if they add one. Photos are optional and checked by us before they appear, and applicants can remove them at any time. Email addresses, UMass applicant IDs and application numbers are never shown publicly. The sponsor who pays a fee sees the application number and UMass ID so the payment reaches the right application. Sponsors can always stay anonymous.</p>
 
-      <h2>Get in touch</h2>
-      <p>Questions, or want to help as a sponsor or volunteer? Email us at <span class="mono" id="contact-email">mkyatha@umass.edu</span>.</p>
+      <h2 id="faq">Frequently asked questions</h2>
+      <div class="faq">
+        <details><summary>What is a pool?</summary><p>When one sponsor can't cover the whole $90, several people can chip in smaller shares toward the same applicant. Together those shares make a pool, and the fee is paid once the pool reaches $90.</p></details>
+        <details><summary>What happens if a pool doesn't fill before the deadline?</summary><p>A day before the applicant's fee deadline, we use the general fund to cover what's left in the pool, so the fee can still be paid on time. If the general fund doesn't have enough, the shares already given stay in the Foundation account and go toward another applicant's fee.</p></details>
+        <details><summary>What is the general fund?</summary><p>Donations given without choosing or recommending a student. We use it to finish pools that are close to their deadline, and then to cover applicants who are still waiting, starting with the closest deadline.</p></details>
+        <details><summary>Where does my money actually go?</summary><p>Straight to a UMass Amherst Foundation account set up for application fees. The organisers never hold or handle any money. This site only keeps track of who gave, and how close each pool is to full.</p></details>
+        <details><summary>Can I get my money back?</summary><p>A pledge you haven't paid yet can be cancelled, and it's released automatically if it isn't paid in time, so nothing is charged. Once a gift reaches the Foundation it's a donation and can't be refunded.</p></details>
+        <details><summary>Is my gift tax-deductible?</summary><p>Gifts to the UMass Amherst Foundation are usually tax-deductible in the US, and the Foundation sends the receipt. Check with a tax adviser about your own situation.</p></details>
+        <details><summary>Can I stay anonymous?</summary><p>Yes. You choose whether your name appears on the thank-you wall. We never show how much you gave or which applicant you chose.</p></details>
+        <details><summary>How do I know the fee was paid?</summary><p>The applicant confirms in their application portal that the fee shows as paid, and the card then leaves the board. You can check your pledge any time with your pledge code and email.</p></details>
+        <details><summary>What if the applicant gets a waiver or someone else pays?</summary><p>Their card comes off the board, and any money given for them goes toward the next applicant's fee.</p></details>
+        <details><summary>Does a sponsorship help someone get admitted?</summary><p>No. UMass Fee Bridge isn't part of UMass Amherst and has no say in admissions. Paying the fee only means the application can be submitted.</p></details>
+        <details><summary>Who can apply?</summary><p>Anyone from any country applying to UMass Amherst as an undergraduate or graduate student, who has checked for a fee waiver first. Applicants whose waiver was declined upload the decline email.</p></details>
+      </div>
+
+      <h2>Still have questions?</h2>
+      <p>Email us at <span class="mono" id="contact-email">mkyatha@umass.edu</span>. We'd also love to hear from you if you want to help as a sponsor or volunteer.</p>
+
     </article>
   </main>
 
@@ -486,7 +505,7 @@ function statusOf(pool) { return pool.paid >= FEE ? "paid" : pool.committed >= F
 function pubApp(db, a) {
   var pool = poolOf(db, a), st = statusOf(pool);
   if (st === "paid" && a.confirmedAt) st = "confirmed";
-  return { id: a.id, name: a.name, country: a.country, field: a.field, program: a.program, level: a.level, stage: stageOf(a), levelLabel: levelLabel(a), photo: photoShown(a) ? a.photo : "", deadline: a.deadline,
+  return { id: a.id, name: a.name, country: a.country, field: a.field, program: a.program, level: a.level, stage: stageOf(a), levelLabel: levelLabel(a), photo: photoShown(a) ? photoUrl(a.photo) : "", deadline: a.deadline,
     waiver: a.waiver, statement: a.statement, region: regionOf(a.country), status: st, pool: pool, releases: num(a.releases), paidAt: num(a.paidAt) };
 }
 /* Applicants may paste the third-party payment link from their UMass portal. Only umass.edu links are accepted. */
@@ -522,6 +541,7 @@ function cleanProof(p) {
   return { type: m[1], data: p.data, name: String(p.name || "proof").replace(/[^\w .()-]/g, "").slice(0, 80) || "proof" };
 }
 function waiverDeclined(w) { return /declined/i.test(String(w || "")); }
+function photoUrl(u) { var m = /drive\.google\.com\/(?:thumbnail\?id=|file\/d\/|open\?id=|uc\?(?:export=view&)?id=)([\w-]+)/.exec(String(u)); return m ? "https://lh3.googleusercontent.com/d/" + m[1] + "=w400" : u; }
 function photoShown(a) { return !!a.photo && /^(yes|y|ok|true)$/i.test(String(a.photoOk || "").trim()); }
 function setPhoto(db, a, data) {
   var p = cleanPhoto(data);
@@ -765,6 +785,14 @@ function handle(req, db) {
 }
 
 /* Reminder emails to committed sponsors. Runs daily in Sheet mode. */
+/* Pools that still need money and whose deadline is today or tomorrow: the organisers top these up from the general fund. */
+function poolsToTopUp(db) {
+  var t = db.now(), day = 864e5;
+  return db.table("Applications").all().filter(isLive).map(function (a) { return { a: a, v: pubApp(db, a) }; })
+    .filter(function (x) { var due = new Date(x.a.deadline + "T23:59:59Z").getTime(); return x.v.status === "pooling" && due >= t && due - t <= 2 * day; })
+    .map(function (x) { return { name: x.a.name, appNo: x.a.appNo, deadline: x.a.deadline, left: x.v.pool.left }; });
+}
+function fundTotal(db) { return db.table("Pledges").all().filter(function (p) { return p.appId === FUND_ID && p.status === "paid"; }).reduce(function (s, p) { return s + num(p.amount); }, 0); }
 function remind(db) {
   var t = db.now(), c = cycleOf(t), m = new Date(t).getUTCMonth() + 1, S = db.table("Sponsors");
   if (!inSeason(t)) return 0;
@@ -975,7 +1003,7 @@ function renderBoard() {
 const partChoices = s => [10, 30, 50].filter(a => a < s.pool.left);
 
 const initials = n => String(n).trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase();
-const avatar = (s, cls = "") => s.photo ? `<span class="avatar-btn" role="button" tabindex="0" data-zoom="${esc(s.photo)}" data-zoom-name="${esc(s.name)}" aria-label="Enlarge photo of ${esc(s.name)}"><img class="avatar ${cls}" src="${esc(s.photo)}" alt="Photo of ${esc(s.name)}" loading="lazy"></span>` : `<span class="avatar ini ${cls}" aria-hidden="true">${esc(initials(s.name))}</span>`;
+const avatar = (s, cls = "") => s.photo ? `<span class="avatar-btn" role="button" tabindex="0" data-zoom="${esc(s.photo)}" data-zoom-name="${esc(s.name)}" aria-label="Enlarge photo of ${esc(s.name)}"><img class="avatar ${cls}" src="${esc(s.photo)}" alt="Photo of ${esc(s.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="photoFailed(this)"></span>` : `<span class="avatar ini ${cls}" aria-hidden="true">${esc(initials(s.name))}</span>`;
 /* Turns any picked image into a 320 × 320 JPEG (about 20–40 KB), cropped to the centre. */
 function readPhoto(file) {
   return new Promise((res, rej) => {
@@ -1118,7 +1146,7 @@ function drawCheckout() {
     </div>
     <p class="sim">Simulation. No card details are stored and nothing is charged.</p>`, m.querySelector("button")?.focus());
     if (co.step === "done") return void (m.innerHTML = `${head}
-    <p style="margin:0">Thank you. Your ${usd(v.amount)} is in the general fund. We use it to cover applicants still waiting for a sponsor, closest deadline first.</p>
+    <p style="margin:0">Thank you. Your ${usd(v.amount)} is in the general fund. We use it to finish pools a day before the applicant's deadline, then to cover applicants still waiting for a sponsor, closest deadline first.</p>
     <dl class="kv"><dt>Receipt</dt><dd>${esc(v.payRef)}</dd><dt>Method</dt><dd>${esc(v.payMethod)}</dd><dt>Amount</dt><dd>${usd(v.amount)}</dd></dl>
     <div class="actions"><button data-m="close">Done</button></div>`, m.querySelector("button")?.focus());
   }
@@ -1470,6 +1498,13 @@ $("a-proof").addEventListener("change", e => {
 });
 $("a-proof-remove").addEventListener("click", () => { applyProof = null; showProof(); });
 showProof();
+
+/* If a photo can't load (for example Drive blocks it), show the initials circle instead of a broken image. */
+function photoFailed(img) {
+  const wrap = img.closest(".avatar-btn") || img, name = (wrap.dataset && wrap.dataset.zoomName) || "";
+  const span = document.createElement("span"); span.className = img.className.replace("avatar", "avatar ini"); span.setAttribute("aria-hidden", "true"); span.textContent = initials(name);
+  wrap.replaceWith(span);
+}
 </script>
 
 </body>
