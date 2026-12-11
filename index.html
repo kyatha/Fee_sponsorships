@@ -29,7 +29,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--b
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px }
 html, body { overflow-x: clip }
 [hidden] { display: none !important }
-.wrap { max-width: 860px; margin: 0 auto }
+.wrap { max-width: 1160px; margin: 0 auto }
 header { position: relative; display: grid; gap: 16px; padding-block: 28px 18px; margin-bottom: 5px; background: #881c1c; color: #fff; box-shadow: 0 0 0 100vmax #881c1c; clip-path: inset(0 -100vmax -5px) }
 header::after { content: ""; position: absolute; left: -100vmax; right: -100vmax; bottom: -5px; height: 5px; background: #ffc72c }
 .brand { font-family: var(--display); font-size: clamp(44px, 9vw, 76px); line-height: 1; font-weight: 700; letter-spacing: -0.01em; color: #fff }
@@ -957,7 +957,7 @@ function renderBoard() {
     <div class="s-left"><b>${usd(need.reduce((a, s) => a + s.pool.left, 0))}</b>still needed</div>
     <div class="s-pool"><b>${S.filter(s => s.status === "pooling").length}</b>pools filling</div>
     <div class="s-paid"><b>${S.filter(s => s.status === "paid" || s.status === "confirmed").length}</b>fees covered</div>
-    ${data.promised ? `<div class="s-promised"><b>${data.promised}</b>more promised by committed sponsors for Fall ${data.cycle}</div>` : ""}`;
+    ${data.promised ? `<div class="s-promised"><b>${data.promised}</b>more promised for Fall ${data.cycle}</div>` : ""}`;
 
   const mineList = Object.values(views);
   $("mine").innerHTML = mineList.length ? `<h2 class="h3">Your pledges</h2>` + mineList.map(v => `
