@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>UMass Fee Bridge</title>
+<title>UMass Harambee</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Open+Sans:wght@400;600;700&display=swap">
@@ -212,7 +212,7 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
 <body>
 <div class="wrap">
   <header>
-    <div class="brand">UMass Fee Bridge<small>Sponsor a student's future with just $90, the cost of a UMass Amherst application fee.</small></div>
+    <div class="brand">UMass Harambee<small>Sponsor a student's future with just $90, the cost of a UMass Amherst application fee.</small></div>
     <nav>
       <a href="#board" id="nav-board">Sponsor board</a>
       <a href="#apply" id="nav-apply">Apply</a>
@@ -250,7 +250,7 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
   <main id="view-thanks" hidden>
     <p class="eyebrow">Thank-you wall</p>
     <h1>Thank you to everyone who gave.</h1>
-    <p class="lede">Every name here helped a student send in their UMass Amherst application. Some covered a whole fee, some chipped in a few dollars, and some gave to the general fund. All of it counts.</p>
+    <p class="lede">Every name here helped a student send in their UMass Amherst application. Some covered a whole fee, some chipped in a few dollars, and some gave to the general fund. All of it counts. Thank you for embracing the spirit of Harambee.</p>
     <div class="stats" id="wall-stats"></div>
     <div class="wall" id="wall"></div>
     <div class="actions" style="margin-top:12px"><button type="button" class="ghost" id="wall-demo" hidden>Preview with 50 names</button></div>
@@ -379,12 +379,12 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
 
   <main id="view-about" hidden>
     <article class="about">
-      <p class="eyebrow">About UMass Fee Bridge</p>
+      <p class="eyebrow">About UMass Harambee</p>
       <h1>By graduate students and the community at large, for prospective students.</h1>
       <div class="note">
         <p>We're not rich. We're graduate students, recent graduates and members of the wider community. Many of us were once exactly where you are: an application ready to go, and a fee standing between us and the submit button. We dared to dream, and we know how unfair it feels when something this small gets in the way.</p>
-        <p>This is our small gift to you. It won't cover everything, but it can make sure the fee isn't what stops you.</p>
-        <p>Good luck with your application. We're cheering for you.</p>
+        <p>That's why we called this Harambee, a Swahili word that means "let's all pull together." In Kenya, when someone needs school fees, a hospital bill or a fresh start, the whole community comes together and each person gives what they can. Nobody carries it alone. Here, one person's $10 and another's $30 can be what gets your application in on time.</p>
+        <p>This is our small gift to you. Good luck with your application. We're cheering for you.</p>
         <p class="sign">Kyatha and community</p>
       </div>
 
@@ -399,7 +399,7 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
       <p>Every dollar goes straight to a UMass Amherst Foundation account set up for application fees. The organisers never hold or handle any money. When you choose an applicant, that choice is your recommendation. We fund applicants in the order sponsors choose them. Nobody takes a cut. We keep a record of every pledge and payment, and any pledge that doesn't complete is released, so nothing is charged.</p>
 
       <h2>No guarantees, just community</h2>
-      <p>UMass Fee Bridge connects applicants with people who want to help. We can't promise that every request will be covered, and we don't pay fees ourselves. Every fee here is covered by a volunteer sponsor's choice. We're not part of UMass Amherst and can't affect admissions decisions. A covered fee only means one less thing standing between you and submitting your application.</p>
+      <p>UMass Harambee connects applicants with people who want to help. We can't promise that every request will be covered, and we don't pay fees ourselves. Every fee here is covered by a volunteer sponsor's choice. We're not part of UMass Amherst and can't affect admissions decisions. A covered fee only means one less thing standing between you and submitting your application.</p>
 
       <h2>Your privacy</h2>
       <p>Sponsors see an applicant's name, country, program, statement and photo if they add one. Photos are optional and checked by us before they appear, and applicants can remove them at any time. Email addresses, UMass applicant IDs and application numbers are never shown publicly. The sponsor who pays a fee sees the application number and UMass ID so the payment reaches the right application. Sponsors can always stay anonymous.</p>
@@ -415,7 +415,7 @@ footer { margin-top: 32px; font-size: 14px; color: var(--muted) }
         <details><summary>Can I stay anonymous?</summary><p>Yes. You choose whether your name appears on the thank-you wall. We never show how much you gave or which applicant you chose.</p></details>
         <details><summary>How do I know the fee was paid?</summary><p>The applicant confirms in their application portal that the fee shows as paid, and the card then leaves the board. You can check your pledge any time with your pledge code and email.</p></details>
         <details><summary>What if the applicant gets a waiver or someone else pays?</summary><p>Their card comes off the board, and any money given for them goes toward the next applicant's fee.</p></details>
-        <details><summary>Does a sponsorship help someone get admitted?</summary><p>No. UMass Fee Bridge isn't part of UMass Amherst and has no say in admissions. Paying the fee only means the application can be submitted.</p></details>
+        <details><summary>Does a sponsorship help someone get admitted?</summary><p>No. UMass Harambee isn't part of UMass Amherst and has no say in admissions. Paying the fee only means the application can be submitted.</p></details>
         <details><summary>Who can apply?</summary><p>Anyone from any country applying to UMass Amherst as an undergraduate or graduate student, who has checked for a fee waiver first. Applicants whose waiver was declined upload the decline email.</p></details>
       </div>
 
@@ -572,7 +572,7 @@ function sponsorView(db, s) {
 
 function trackView(db, a) { var v = pubApp(db, a); v.appNo = a.appNo; v.payLink = a.payLink || ""; v.photo = a.photo || ""; v.photoStatus = !a.photo ? "none" : photoShown(a) ? "shown" : "review"; v.verified = yes(a.verified); if (!v.verified) v.status = "unverified"; return v; }
 function sendCode(db, a) {
-  db.mail(a.email, "Your UMass Fee Bridge verification code: " + a.verifyCode,
+  db.mail(a.email, "Your UMass Harambee verification code: " + a.verifyCode,
     "Hi " + a.name.split(" ")[0] + ",\n\nYour verification code is " + a.verifyCode + ". Enter it on the site to put your request on the sponsor board.\n\nYour application number is " + a.appNo + ". Keep it private.\n\n" + db.site + "#track");
 }
 function syncApp(db, a) {
@@ -644,7 +644,7 @@ function handle(req, db) {
     var g = { code: "DN-" + rnd(4), appId: FUND_ID, createdAt: t, sponsorName: String(req.name || "").trim().slice(0, 120), sponsorEmail: String(req.email).trim(),
       sponsorAnon: String(!!req.anon), amount: dAmt, status: "paid", dueAt: "", payMethod: String(req.method || "Credit card").slice(0, 40), payRef: "SIM-" + rnd(6), paidAt: t };
     P.add(g); db.log("FUND", "general fund donation (simulated)", g.code + " " + money(dAmt) + " " + g.payMethod);
-    db.mail(g.sponsorEmail, "Thank you for your gift to the general fund", "Thank you for giving " + money(dAmt) + " to the UMass Fee Bridge general fund. Receipt " + g.payRef + ".\n\nWe use the fund to cover applicants who are still waiting for a sponsor, closest deadline first.\n\n" + db.site);
+    db.mail(g.sponsorEmail, "Thank you for your gift to the general fund", "Thank you for giving " + money(dAmt) + " to the UMass Harambee general fund. Receipt " + g.payRef + ".\n\nWe use the fund to cover applicants who are still waiting for a sponsor, closest deadline first.\n\n" + db.site);
     return { fund: true, code: g.code, amount: dAmt, payRef: g.payRef, payMethod: g.payMethod };
   }
 
@@ -680,7 +680,7 @@ function handle(req, db) {
   if (act === "verify") {
     var va = appByNo();
     if (!yes(va.verified)) {
-      if (String(req.code || "").trim() !== va.verifyCode) fail("That code doesn't match. Check the latest email from UMass Fee Bridge.");
+      if (String(req.code || "").trim() !== va.verifyCode) fail("That code doesn't match. Check the latest email from UMass Harambee.");
       va.verified = "true"; A.save(va); db.log(va.appNo, "email verified", "");
       db.mail(va.email, "You're on the sponsor board", "Hi " + va.name.split(" ")[0] + ",\n\nYour email is verified and your request is now on the sponsor board. Keep your application number " + va.appNo + " private, and use it with this email to track your application.\n\n" + db.site + "#track");
       S.all().filter(function (s) { return matchesCycle(s, cycleOf(t)) && ((s.prefField && lc(va.field).indexOf(lc(s.prefField)) >= 0) || prefMatches(s.prefCountry, va.country)); })
@@ -1139,7 +1139,7 @@ function drawCheckout() {
   const head = `<div class="label-row"><h3 id="m-title">${co.step === "done" ? "Payment complete" : "Pay your share"}</h3><button class="ghost" data-m="close" aria-label="Close" style="padding:2px 10px">×</button></div>`;
   if (v.fund) {
     if (co.step === "method") return void (m.innerHTML = `${head.replace("Pay your share", "Donate to the general fund")}
-    <dl class="kv"><dt>For</dt><dd>UMass Fee Bridge general fund</dd><dt>Your gift</dt><dd>${usd(v.amount)}</dd></dl>
+    <dl class="kv"><dt>For</dt><dd>UMass Harambee general fund</dd><dt>Your gift</dt><dd>${usd(v.amount)}</dd></dl>
     <div class="methods">
       <button class="method" data-m="card" data-v="Credit card">Credit card <small>Simulated</small></button>
       <button class="method" data-m="card" data-v="Debit card">Debit card <small>Simulated</small></button>
@@ -1152,7 +1152,7 @@ function drawCheckout() {
     <dl class="kv"><dt>Receipt</dt><dd>${esc(v.payRef)}</dd><dt>Method</dt><dd>${esc(v.payMethod)}</dd><dt>Amount</dt><dd>${usd(v.amount)}</dd></dl>
     <div class="actions"><button data-m="close">Done</button></div>`, m.querySelector("button")?.focus());
   }
-  const share = v.amount < FEE ? `<p class="hint" style="margin:0">Your ${usd(v.amount)} goes to the UMass Fee Bridge pool account. When every share is in, the organiser pays the ${usd(FEE)} fee to UMass Amherst.</p>` : "";
+  const share = v.amount < FEE ? `<p class="hint" style="margin:0">Your ${usd(v.amount)} goes to the UMass Harambee pool account. When every share is in, the organiser pays the ${usd(FEE)} fee to UMass Amherst.</p>` : "";
   if (co.step === "method") m.innerHTML = `${head}
     <dl class="kv"><dt>For</dt><dd>${esc(s.name)}${v.appNo ? " · " + esc(v.appNo) : ""}</dd><dt>Program</dt><dd>${esc(s.levelLabel || s.level)}, ${esc(s.program)}</dd><dt>Your share</dt><dd>${usd(v.amount)} of ${usd(FEE)}</dd></dl>${share}
     ${v.payLink ? `<button class="method umass" data-m="umass" data-v="UMass payment page">Pay on UMass's own payment page <small>Recommended. ${esc(first(s.name))} added their UMass link, so the money goes straight to their application.</small></button><p class="hint" style="margin:0">Or use the simulated checkout:</p>` : ""}

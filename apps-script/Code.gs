@@ -1,4 +1,4 @@
-/* ===== UMass Fee Bridge: Google Sheet backend =====
+/* ===== UMass Harambee: Google Sheet backend =====
  * Setup (once):
  *   1. In your Google Sheet: Extensions > Apps Script. Paste this whole file into Code.gs and save.
  *   2. Choose the function "setup" in the toolbar and click Run. Approve the permissions.
@@ -125,7 +125,7 @@ function sheetDb() {
     },
     mail: function (to, subject, body) {
       if (!SEND_EMAILS || String(to).indexOf("@example.com") > 0) return;
-      try { MailApp.sendEmail({ to: to, subject: subject, body: body + "\n\nUMass Fee Bridge (independent, not affiliated with UMass Amherst)", name: "UMass Fee Bridge" }); }
+      try { MailApp.sendEmail({ to: to, subject: subject, body: body + "\n\nUMass Harambee (independent, not affiliated with UMass Amherst)", name: "UMass Fee Bridge" }); }
       catch (e) { ss.getSheetByName("Log").appendRow([new Date().toISOString(), "", "email failed", safe(to + " " + e)]); }
     }
   };
@@ -257,7 +257,7 @@ function sponsorView(db, s) {
 
 function trackView(db, a) { var v = pubApp(db, a); v.appNo = a.appNo; v.payLink = a.payLink || ""; v.photo = a.photo || ""; v.photoStatus = !a.photo ? "none" : photoShown(a) ? "shown" : "review"; v.verified = yes(a.verified); if (!v.verified) v.status = "unverified"; return v; }
 function sendCode(db, a) {
-  db.mail(a.email, "Your UMass Fee Bridge verification code: " + a.verifyCode,
+  db.mail(a.email, "Your UMass Harambee verification code: " + a.verifyCode,
     "Hi " + a.name.split(" ")[0] + ",\n\nYour verification code is " + a.verifyCode + ". Enter it on the site to put your request on the sponsor board.\n\nYour application number is " + a.appNo + ". Keep it private.\n\n" + db.site + "#track");
 }
 function syncApp(db, a) {
@@ -329,7 +329,7 @@ function handle(req, db) {
     var g = { code: "DN-" + rnd(4), appId: FUND_ID, createdAt: t, sponsorName: String(req.name || "").trim().slice(0, 120), sponsorEmail: String(req.email).trim(),
       sponsorAnon: String(!!req.anon), amount: dAmt, status: "paid", dueAt: "", payMethod: String(req.method || "Credit card").slice(0, 40), payRef: "SIM-" + rnd(6), paidAt: t };
     P.add(g); db.log("FUND", "general fund donation (simulated)", g.code + " " + money(dAmt) + " " + g.payMethod);
-    db.mail(g.sponsorEmail, "Thank you for your gift to the general fund", "Thank you for giving " + money(dAmt) + " to the UMass Fee Bridge general fund. Receipt " + g.payRef + ".\n\nWe use the fund to cover applicants who are still waiting for a sponsor, closest deadline first.\n\n" + db.site);
+    db.mail(g.sponsorEmail, "Thank you for your gift to the general fund", "Thank you for giving " + money(dAmt) + " to the UMass Harambee general fund. Receipt " + g.payRef + ".\n\nWe use the fund to cover applicants who are still waiting for a sponsor, closest deadline first.\n\n" + db.site);
     return { fund: true, code: g.code, amount: dAmt, payRef: g.payRef, payMethod: g.payMethod };
   }
 
@@ -365,7 +365,7 @@ function handle(req, db) {
   if (act === "verify") {
     var va = appByNo();
     if (!yes(va.verified)) {
-      if (String(req.code || "").trim() !== va.verifyCode) fail("That code doesn't match. Check the latest email from UMass Fee Bridge.");
+      if (String(req.code || "").trim() !== va.verifyCode) fail("That code doesn't match. Check the latest email from UMass Harambee.");
       va.verified = "true"; A.save(va); db.log(va.appNo, "email verified", "");
       db.mail(va.email, "You're on the sponsor board", "Hi " + va.name.split(" ")[0] + ",\n\nYour email is verified and your request is now on the sponsor board. Keep your application number " + va.appNo + " private, and use it with this email to track your application.\n\n" + db.site + "#track");
       S.all().filter(function (s) { return matchesCycle(s, cycleOf(t)) && ((s.prefField && lc(va.field).indexOf(lc(s.prefField)) >= 0) || prefMatches(s.prefCountry, va.country)); })
